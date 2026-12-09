@@ -64,23 +64,33 @@
         --over-bg: #ef3aa3;
         --over-fg: #fff5fb;
       }
-      .pill.profile-m { background: rgba(138, 107, 255, .24); color: #ddd5ff; border-color: rgba(138, 107, 255, .58); }
-      .pill.profile-p { background: rgba(168, 181, 158, .24); color: #e1e6dc; border-color: rgba(168, 181, 158, .58); }
+      .pill.profile-m { background: rgba(138, 107, 255, .16); color: #b9adff; border-color: rgba(138, 107, 255, .42); }
+      .pill.profile-p { background: rgba(168, 181, 158, .18); color: #cbd3c4; border-color: rgba(168, 181, 158, .42); }
       .pill.profile-m.on { background: rgba(138, 107, 255, .78) !important; color: #fff !important; }
-      .pill.profile-p.on { background: rgba(168, 181, 158, .82) !important; color: #263020 !important; }
+      .pill.profile-p.on { background: rgba(168, 181, 158, .82) !important; color: #fff !important; }
       .act.training { background: rgba(112, 161, 178, .18); border-color: rgba(145, 189, 208, .58); }
-      .act.training .tile.sel,
-      .training-extra .tile.sel {
-        background: #70a1b2;
-        border-color: #91bdd0;
-        color: #eff8fa;
+      .act.training .tile {
+        background: var(--bg);
+        border-color: var(--line);
+        color: #fff;
       }
-      .training-extra { background: rgba(112, 161, 178, .16); border-color: rgba(145, 189, 208, .58); }
-      .cereal-line { background: #44484b; border-color: #777c7f; }
+      .act.training .tile.sel {
+        background: var(--bg) !important;
+        border-color: var(--line) !important;
+        color: #fff !important;
+      }
+      .training-extra { background: rgba(112, 161, 178, .34); border-color: rgba(145, 189, 208, .58); }
+      .cereal-line { background: rgba(220, 235, 241, .72); border-color: rgba(145, 189, 208, .58); }
       .cereal-line b,
       .cereal-line small { color: #91bdd0; }
-      .cereal-stepper .btn { background: #70a1b2; border-color: #91bdd0; color: #eff8fa; box-shadow: 0 2px 0 #4d8398; }
-      .cereal-total { background: rgba(35, 32, 27, .38); }
+      .cereal-stepper .btn { background: rgba(236, 246, 249, .92); border-color: #78a9b9; color: #4d8398; box-shadow: 0 2px 0 #78a9b9; }
+      .training-extra .extra-choice select,
+      .training-extra .quick-choice {
+        background: rgba(220, 235, 241, .72) !important;
+        border-color: rgba(145, 189, 208, .58) !important;
+        color: #4d8398 !important;
+      }
+      .cereal-total { background: transparent; }
       .swap { background: #45494c; }
     }
 
@@ -138,14 +148,14 @@
       box-shadow: 0 2px 0 var(--line);
     }
     .pill.profile-m {
-      background: rgba(138, 107, 255, .24);
-      color: #3f2f80;
-      border: 1px solid rgba(138, 107, 255, .48);
+      background: rgba(138, 107, 255, .16);
+      color: #5e4db0;
+      border: 1px solid rgba(138, 107, 255, .34);
     }
     .pill.profile-p {
-      background: rgba(168, 181, 158, .38);
-      color: #3f4938;
-      border: 1px solid rgba(128, 145, 117, .58);
+      background: rgba(168, 181, 158, .28);
+      color: #5d6854;
+      border: 1px solid rgba(128, 145, 117, .42);
     }
     .pill.profile-m.on {
       background: rgba(138, 107, 255, .82) !important;
@@ -154,7 +164,7 @@
     }
     .pill.profile-p.on {
       background: rgba(168, 181, 158, .92) !important;
-      color: #2f3829 !important;
+      color: #fff !important;
       box-shadow: 0 3px 0 #778266;
     }
     .day {
@@ -406,13 +416,13 @@
       font-weight: 700;
     }
     .act.training .tile {
-      background: rgba(255, 255, 255, .58);
-      border-color: rgba(78, 139, 163, .72);
+      background: var(--bg);
+      border-color: var(--line);
       color: var(--fg);
     }
     .act.training .tile.sel {
-      background: rgba(255, 255, 255, .58) !important;
-      border-color: #78a9b9 !important;
+      background: var(--bg) !important;
+      border-color: var(--line) !important;
       color: var(--fg) !important;
     }
     .act.training .tile input[type=checkbox] {
@@ -447,7 +457,7 @@
       margin: 10px 0 0;
       padding: 8px 10px;
       border-radius: 16px;
-      background: rgba(145, 189, 208, .24);
+      background: rgba(145, 189, 208, .34);
     }
     .act.training .km .btn,
     .act.training select,
@@ -491,7 +501,7 @@
       padding: 10px 12px;
       border: 1px solid rgba(78, 131, 152, .68);
       border-radius: 16px;
-      background: rgba(145, 189, 208, .28);
+      background: rgba(145, 189, 208, .34);
       color: var(--fg);
     }
     .training-extra b { display: block; margin-bottom: 4px; }
@@ -510,6 +520,19 @@
       font-size: .78rem;
       font-weight: 700;
     }
+    .training-extra .extra-choice select {
+      background: rgba(220, 235, 241, .72);
+      border-color: rgba(145, 189, 208, .58);
+      color: #4d8398;
+    }
+    .training-extra .quick-choice {
+      background: rgba(220, 235, 241, .72) !important;
+      border-color: rgba(145, 189, 208, .58) !important;
+      color: #4d8398 !important;
+    }
+    .training-extra .quick-choice input[type=checkbox] {
+      accent-color: #edf6f9;
+    }
     .cereal-composer {
       display: grid;
       gap: 7px;
@@ -520,9 +543,9 @@
       align-items: center;
       gap: 8px;
       padding: 7px 8px;
-      border: 1px solid #aeb0b2;
+      border: 1px solid rgba(145, 189, 208, .58);
       border-radius: 14px;
-      background: #e6e7e8;
+      background: rgba(220, 235, 241, .72);
       color: #4d8398;
     }
     .cereal-line b,
@@ -537,10 +560,10 @@
       width: 34px;
       height: 34px;
       padding: 0;
-      background: #91bdd0;
-      box-shadow: 0 2px 0 #4d8398;
-      border: 1px solid #4d8398;
-      color: #17333e;
+      background: rgba(236, 246, 249, .92);
+      box-shadow: 0 2px 0 #78a9b9;
+      border: 1px solid #78a9b9;
+      color: #4d8398;
       font-weight: 700;
       touch-action: manipulation;
       user-select: none;
@@ -555,12 +578,13 @@
       margin-top: 7px;
       padding: 8px 10px;
       border-radius: 12px;
-      background: rgba(255, 255, 255, .48);
+      background: transparent;
       font-weight: 700;
+      color: #fff;
     }
-    .cereal-total.ok { color: #2f6b45; }
-    .cereal-total.missing { color: #9a5b20; }
-    .cereal-total.over { color: #d60082; }
+    .cereal-total.ok { color: #fff; }
+    .cereal-total.missing { color: #fff; }
+    .cereal-total.over { color: #fff; }
     .zone-heading { margin-bottom: 9px; }
     .zone-title { font-size: 1.22rem; line-height: 1.25; font-weight: 700; }
     .zone-options { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; }
@@ -1248,7 +1272,7 @@ function menuView() {
         </select>
       </div>
       ${secondSelect}
-      <label class="tile ${quick ? "sel" : ""}" style="margin-top:8px">
+      <label class="tile quick-choice ${quick ? "sel" : ""}" style="margin-top:8px">
         <input type="checkbox" data-a="cfquick" ${quick ? "checked" : ""}>
         <span>Barretta proteica da 60 g come opzione rapida</span>
       </label>
