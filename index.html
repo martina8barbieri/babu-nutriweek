@@ -1407,7 +1407,6 @@ function menuView() {
   const pl = getPlan(w);
   const cnt = counts(w, pl);
   const L = cnt.legumi || 0;
-  const isMobileView = window.matchMedia("(max-width: 900px)").matches;
   const weekStart = dateOf(0);
   const weekEnd = dateOf(6);
   const monthName = date => date.toLocaleDateString("it-IT", { month: "long" });
@@ -1609,7 +1608,7 @@ function menuView() {
       <small>${note}</small>
     </article>`;
   };
-  const frequency = `<details class="frequency-card" open>
+  const frequency = `<details class="frequency-card">
     <summary class="frequency-summary">
       <span class="frequency-heading">
         <span class="frequency-icon" aria-hidden="true">♧</span>
@@ -1651,7 +1650,7 @@ function menuView() {
     const mealGuidance = (m === "pra" || m === "cen") && (!op || op.k !== "pf")
       ? `Verdure ½ piatto · olio ${pl.oil || 15} g`
       : "";
-    meal += `<details class="card meal-card m-${m}" ${isMobileView ? "" : "open"}>
+    meal += `<details class="card meal-card m-${m}">
       <summary class="meal-summary">
         <span class="ic">${IC[m]}</span>
         <span class="meal-copy"><small>${nm}</small><b>${esc(description)}</b>${mealGuidance ? `<small class="meal-guidance">${mealGuidance}</small>` : ""}</span>
@@ -1671,7 +1670,7 @@ function menuView() {
   // Extra del giorno
   const dr = S.draft || {};
   const ex = d.ex || [];
-  meal += `<details class="act ex day-extra" ${isMobileView ? "" : "open"}>
+  meal += `<details class="act ex day-extra">
     <summary class="extra-summary"><b>＋ Extra del giorno</b><span aria-hidden="true">⌄</span></summary>
     <div class="extra-content">
       ${ex.map((x, i) => `
