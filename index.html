@@ -68,14 +68,17 @@
       .pill.profile-p { background: #354c57; color: #dcebf1; }
       .pill.profile-m.on { background: #a66b61 !important; color: #fffaf7 !important; }
       .pill.profile-p.on { background: #5f8fa3 !important; color: #fff !important; }
-      .act.training { background: #2f4650; border-color: #70a1b2; }
+      .act.training { background: rgba(112, 161, 178, .18); border-color: rgba(145, 189, 208, .58); }
       .act.training .tile.sel,
       .training-extra .tile.sel {
         background: #70a1b2;
         border-color: #91bdd0;
         color: #eff8fa;
       }
-      .training-extra { background: #304750; border-color: #70a1b2; }
+      .training-extra { background: rgba(112, 161, 178, .16); border-color: rgba(145, 189, 208, .58); }
+      .cereal-line { background: rgba(35, 32, 27, .42); border-color: rgba(145, 189, 208, .38); }
+      .cereal-stepper .btn { background: #70a1b2; border-color: #91bdd0; color: #eff8fa; box-shadow: 0 2px 0 #4d8398; }
+      .cereal-total { background: rgba(35, 32, 27, .38); }
       .swap { background: #45494c; }
     }
 
@@ -420,8 +423,8 @@
       margin: 12px 0;
     }
     .act.training {
-      background: #e6f1f5;
-      border-color: #78a9b9;
+      background: rgba(120, 169, 185, .18);
+      border-color: rgba(78, 131, 152, .68);
     }
     .act.training .tile.sel,
     .training-extra .tile.sel {
@@ -450,9 +453,10 @@
     .training-extra {
       margin-top: 10px;
       padding: 10px 12px;
-      border: 1px solid #78a9b9;
+      border: 1px solid rgba(78, 131, 152, .68);
       border-radius: 16px;
-      background: #edf6f8;
+      background: rgba(145, 189, 208, .28);
+      color: var(--fg);
     }
     .training-extra b { display: block; margin-bottom: 4px; }
     .training-extra small {
@@ -480,9 +484,9 @@
       align-items: center;
       gap: 8px;
       padding: 7px 8px;
-      border: 1px solid var(--line);
+      border: 1px solid rgba(78, 131, 152, .38);
       border-radius: 14px;
-      background: var(--card);
+      background: rgba(255, 255, 255, .58);
     }
     .cereal-line small { color: var(--mut); }
     .cereal-stepper {
@@ -495,16 +499,17 @@
       width: 34px;
       height: 34px;
       padding: 0;
-      background: var(--t2);
-      box-shadow: none;
-      border: 0;
-      color: var(--fg);
+      background: #91bdd0;
+      box-shadow: 0 2px 0 #4d8398;
+      border: 1px solid #4d8398;
+      color: #17333e;
+      font-weight: 700;
     }
     .cereal-total {
       margin-top: 7px;
       padding: 8px 10px;
       border-radius: 12px;
-      background: var(--card);
+      background: rgba(255, 255, 255, .48);
       font-weight: 700;
     }
     .cereal-total.ok { color: #2f6b45; }
