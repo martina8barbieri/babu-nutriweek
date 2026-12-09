@@ -403,6 +403,19 @@
       transform: translateY(2px);
       box-shadow: none;
     }
+    .training-extra {
+      margin-top: 10px;
+      padding: 10px 12px;
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      background: color-mix(in srgb, var(--t3), var(--card) 35%);
+    }
+    .training-extra b { display: block; margin-bottom: 4px; }
+    .training-extra small {
+      display: block;
+      color: var(--mut);
+      line-height: 1.55;
+    }
     .zone-heading { margin-bottom: 9px; }
     .zone-title { font-size: 1.22rem; line-height: 1.25; font-weight: 700; }
     .zone-options { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; }
@@ -565,7 +578,9 @@ const MP = {
   },
   cf: [
     o("x1", "altro", FRU, CE(60), A("Frutta secca", 10), SEC),
-    o("x2", "altro", FRU, CE(60), A("Yogurt greco", 170), A("Frutta secca", 10))
+    o("x2", "altro", FRU, CE(60), A("Frutta secca", 10), A("Yogurt bianco", 250)),
+    o("x3", "altro", FRU, CE(60), A("Frutta secca", 10), A("Yogurt greco", 170)),
+    o("x4", "altro", FRU, CE(60), A("Frutta secca", 10), A("Proteine in polvere", 30, "g"))
   ],
   run: [FRU, A("Cereali", 20), A("Frutta secca", 10), A("Secondo a scelta", 0.5, "porz.")]
 };
@@ -629,7 +644,10 @@ const FP = {
     ]
   },
   cf: [
-    o("x1", "altro", FRU, CE(90), A("Frutta secca", 15), A("Secondo a scelta", 1.5, "porz."))
+    o("x1", "altro", FRU, CE(90), A("Frutta secca", 15), A("Secondo a scelta", 1.5, "porz.")),
+    o("x2", "altro", FRU, CE(90), A("Frutta secca", 15), A("Proteine in polvere", 45, "g")),
+    o("x3", "altro", FRU, CE(90), A("Frutta secca", 15), A("Yogurt bianco", 375)),
+    o("x4", "altro", FRU, CE(90), A("Frutta secca", 15), A("Yogurt greco", 255))
   ],
   run: [FRU, A("Cereali", 20), A("Frutta secca", 10), A("Secondo a scelta", 0.5, "porz.")]
 };
@@ -1007,10 +1025,19 @@ function menuView() {
 
   if (d.cfOn || d.cyc) {
     const cur = d.cf || pl.cf[0]?.id;
-    h += `<div class="det">Extra post-allenamento:</div>
+    h += `<div class="training-extra">
+      <b>Extra per allenamento</b>
       <select data-a="pickcf">
         ${pl.cf.map(op => `<option value="${esc(op.id)}" ${op.id === cur ? "selected" : ""}>${esc(lab(op))}</option>`).join("")}
-      </select>`;
+      </select>
+      <small>${w === "m"
+        ? "Martina: frutta fresca 150-200 g · cereali 60 g · frutta secca 10 g · 1 porzione di secondo."
+        : "Francesco: frutta fresca 150-200 g · cereali 90 g · frutta secca 15 g · 1,5 porzioni di secondo."
+      }<br>
+      30 g cereali ≈ 1 pacchetto Pavesini, 3-4 caramelle gelée, 1 polpa di frutta 100 g, 1 succo 200 ml, 30 g frutta disidratata, 1 gel 20-30 ml o 150 g purea di patate.<br>
+      1 porzione di secondo ≈ 30 g proteine in polvere, 250 g yogurt bianco o 170 g yogurt greco.<br>
+      Opzione rapida: 30 g cereali + ½ porzione di secondo + 10 g frutta secca ≈ 1 barretta proteica da 60 g.</small>
+    </div>`;
   }
 
   if (d.run && pl.run) {
