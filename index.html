@@ -68,30 +68,6 @@
       .pill.profile-p { background: rgba(168, 181, 158, .18); color: #cbd3c4; border-color: rgba(168, 181, 158, .42); }
       .pill.profile-m.on { background: rgba(138, 107, 255, .78) !important; color: #fff !important; }
       .pill.profile-p.on { background: rgba(168, 181, 158, .82) !important; color: #fff !important; }
-      .act.training { background: rgba(112, 161, 178, .18); border-color: rgba(145, 189, 208, .58); }
-      .act.training .tile {
-        background: var(--bg);
-        border-color: var(--line);
-        color: #fff;
-      }
-      .act.training .tile.sel {
-        background: var(--bg) !important;
-        border-color: var(--line) !important;
-        color: #fff !important;
-      }
-      .training-extra { background: rgba(112, 161, 178, .34); border-color: rgba(145, 189, 208, .58); }
-      .cereal-line { background: rgba(78, 139, 163, .30); border-color: rgba(145, 189, 208, .58); }
-      .cereal-line b,
-      .cereal-line small { color: #91bdd0; }
-      .cereal-stepper .btn { background: rgba(236, 246, 249, .92); border-color: #78a9b9; color: #4d8398; box-shadow: 0 2px 0 #78a9b9; }
-      .training-extra .extra-choice select {
-        background: rgba(78, 139, 163, .30) !important;
-        border-color: rgba(145, 189, 208, .58) !important;
-        color: #eff8fa !important;
-      }
-      .training-extra .quick-choice,
-      .training-extra .quick-note { color: #fff; }
-      .cereal-total { background: transparent; }
       .swap { background: #45494c; }
     }
 
@@ -417,14 +393,14 @@
       font-weight: 700;
     }
     .act.training .tile {
-      background: var(--bg);
-      border-color: var(--line);
-      color: var(--fg);
+      background: #f3f4ed;
+      border-color: var(--design-line);
+      color: var(--design-ink);
     }
     .act.training .tile.sel {
-      background: var(--bg) !important;
-      border-color: var(--line) !important;
-      color: var(--fg) !important;
+      background: var(--design-lime) !important;
+      border-color: var(--design-green) !important;
+      color: var(--design-ink) !important;
     }
     .act.training .tile input[type=checkbox] {
       accent-color: #327052;
@@ -451,33 +427,34 @@
       margin: 12px 0;
     }
     .act.training {
-      background: rgba(119, 176, 199, .20);
-      border-color: rgba(78, 139, 163, .72);
+      background: var(--design-card);
+      border: 1px solid var(--design-line);
+      color: var(--design-ink);
     }
     .act.training .km {
       margin: 10px 0 0;
       padding: 8px 10px;
       border-radius: 16px;
-      background: rgba(145, 189, 208, .34);
+      background: #eff2e9;
     }
     .act.training .km .btn,
     .act.training select,
     .training-extra select {
-      background-color: rgba(145, 189, 208, .38);
-      border-color: #78a9b9;
-      color: var(--fg);
+      background-color: var(--design-card);
+      border-color: var(--design-line);
+      color: var(--design-ink);
     }
     .act.training .km .btn {
-      border: 1px solid #78a9b9;
-      box-shadow: 0 2px 0 #4d8398;
-      color: #17333e;
+      border: 1px solid var(--design-line);
+      box-shadow: none;
+      color: var(--design-green);
       font-weight: 700;
     }
     .act.training .tile.sel,
     .training-extra .tile.sel {
-      background: #91bdd0;
-      border-color: #4d8398;
-      color: #17333e;
+      background: var(--design-lime);
+      border-color: var(--design-green);
+      color: var(--design-ink);
     }
     .act.tr { background: var(--t1); border-color: var(--warn); }
     .act.ex { background: var(--t3); border-color: var(--mut); }
@@ -500,10 +477,10 @@
     .training-extra {
       margin-top: 10px;
       padding: 10px 12px;
-      border: 1px solid rgba(78, 131, 152, .68);
+      border: 1px solid var(--design-line);
       border-radius: 16px;
-      background: rgba(145, 189, 208, .34);
-      color: var(--fg);
+      background: #f6f7f1;
+      color: var(--design-ink);
     }
     .training-extra b { display: block; margin-bottom: 4px; }
     .training-extra small {
@@ -522,16 +499,16 @@
       font-weight: 700;
     }
     .training-extra .extra-choice select {
-      background: rgba(78, 139, 163, .24);
-      border-color: rgba(78, 139, 163, .58);
-      color: #17333e;
+      background: var(--design-card);
+      border-color: var(--design-line);
+      color: var(--design-ink);
     }
     .training-extra .quick-choice {
       display: flex;
       align-items: center;
       gap: 8px;
       margin-top: 8px;
-      color: #fff;
+      color: var(--design-muted);
       font-size: .9rem;
       font-weight: 700;
     }
@@ -543,7 +520,7 @@
       accent-color: #327052;
     }
     .training-extra .quick-note {
-      color: #fff;
+      color: var(--design-muted);
     }
     .cereal-composer {
       display: grid;
@@ -555,13 +532,13 @@
       align-items: center;
       gap: 8px;
       padding: 7px 8px;
-      border: 2px solid rgba(78, 139, 163, .58);
+      border: 1px solid var(--design-line);
       border-radius: 14px;
-      background: rgba(78, 139, 163, .24);
-      color: #17333e;
+      background: #eff2e9;
+      color: var(--design-ink);
     }
     .cereal-line b,
-    .cereal-line small { color: #4d8398; }
+    .cereal-line small { color: var(--design-ink); }
     .cereal-stepper {
       display: grid;
       grid-template-columns: 34px 30px 34px;
@@ -572,10 +549,10 @@
       width: 34px;
       height: 34px;
       padding: 0;
-      background: rgba(236, 246, 249, .92);
-      box-shadow: 0 2px 0 #78a9b9;
-      border: 1px solid #78a9b9;
-      color: #4d8398;
+      background: #f4f4ed;
+      box-shadow: none;
+      border: 1px solid var(--design-line);
+      color: var(--design-green);
       font-weight: 700;
       touch-action: manipulation;
       user-select: none;
@@ -586,17 +563,17 @@
       box-shadow: none;
       cursor: not-allowed;
     }
-    .cereal-total {
+    .training-extra .cereal-total,
+    .training-extra .cereal-total.ok,
+    .training-extra .cereal-total.missing,
+    .training-extra .cereal-total.over {
       margin-top: 7px;
       padding: 8px 10px;
       border-radius: 12px;
       background: transparent;
       font-weight: 700;
-      color: #fff;
+      color: var(--design-ink);
     }
-    .cereal-total.ok { color: #fff; }
-    .cereal-total.missing { color: #fff; }
-    .cereal-total.over { color: #fff; }
     .zone-heading { margin-bottom: 9px; }
     .zone-title { font-size: 1.22rem; line-height: 1.25; font-weight: 700; }
     .zone-options { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; }
