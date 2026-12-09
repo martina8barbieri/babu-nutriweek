@@ -274,7 +274,7 @@
     .warn { color: var(--full-bg); font-size: .84rem; margin-top: 6px; font-weight: 700; }
 
     input[type=checkbox] {
-      accent-color: #78a9b9;
+      accent-color: #327052;
       width: 20px;
       height: 20px;
       flex: none;
@@ -427,7 +427,7 @@
       color: var(--fg) !important;
     }
     .act.training .tile input[type=checkbox] {
-      accent-color: #78a9b9;
+      accent-color: #327052;
     }
     .tile.dis { opacity: .45; cursor: not-allowed; }
 
@@ -536,11 +536,11 @@
       font-weight: 700;
     }
     .training-extra .quick-choice input[type=checkbox] {
-      accent-color: #9ba1a3;
+      accent-color: #327052;
       margin: 0;
     }
     .training-extra .quick-choice input[type=checkbox]:checked {
-      accent-color: #edf6f9;
+      accent-color: #327052;
     }
     .training-extra .quick-note {
       color: #fff;
@@ -722,6 +722,7 @@
     .topbar .logout { display: none; background: var(--design-card); color: var(--design-ink); border: 1px solid var(--design-line); box-shadow: none; }
     .page-content { min-width: 0; max-width: 1440px; margin: 0 auto; }
     .nav { display: none; }
+    .menu-view input[type="checkbox"], .shop-view input[type="checkbox"] { accent-color: var(--design-green); }
 
     .menu-view { min-width: 0; }
     .menu-toolbar { display: grid; gap: 12px; }
@@ -751,7 +752,7 @@
     .meal-column select, .side-column select { border-radius: 11px; border-color: var(--design-line); background-color: #f7f8f2; color: var(--design-ink); }
     .meal-column .det, .side-column .det { color: var(--design-muted); }
     .meal-column .act, .side-column .act { margin: 0 0 12px; padding: 15px; border: 1px solid var(--design-line); border-radius: 17px; background: var(--design-card); }
-    .side-column .act.training { background: rgba(119,176,199,.20); border-color: rgba(78,139,163,.38); }
+    .side-column .act.training { background: var(--design-card); border-color: var(--design-line); }
     .side-column .act.tr { background: #f8f0ed; border-color: #ecded7; }
     .frequency-card { padding: 15px 17px; border-radius: 17px; background: var(--design-card); border: 1px solid var(--design-line); box-shadow: var(--design-shadow); }
     .frequency-summary { display: flex; align-items: center; gap: 8px; cursor: pointer; list-style: none; }
@@ -879,7 +880,7 @@
       .dh { display: none; }
       .menu-content-grid { display: flex; flex-direction: column; gap: 0; }
       .meal-column, .side-column { display: contents; }
-      .frequency-card { order: -1; width: 100%; margin: 0 0 14px; padding: 11px; border-radius: 15px; }
+      .frequency-card { width: 100%; margin: 0 0 14px; padding: 11px; border-radius: 15px; }
       .frequency-summary { gap: 5px; }
       .frequency-heading { gap: 7px; }
       .frequency-heading b { font-size: .82rem; }
@@ -914,11 +915,31 @@
       .extra-content .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .side-column .act.training { order: 3; width: 100%; margin-bottom: 12px; padding: 14px; border: 1px solid var(--design-line); border-radius: 15px; background: var(--design-card); }
       .side-column .act.tr { order: 4; width: 100%; margin-bottom: 12px; padding: 14px; border: 1px solid var(--design-line); border-radius: 15px; background: var(--design-card); }
-      .zone-title { font-size: 1rem; }
-      .zone-options .tile { flex: 1; min-height: 34px; padding: 6px 8px; border-radius: 9px; background: #f3f4ed; font-size: .72rem; }
-      .km { display: flex; align-items: center; gap: 7px; margin-top: 10px; }
-      .km span { flex: 1; }
-      .km .btn { min-width: 32px; padding: 5px 8px; border: 1px solid var(--design-line); border-radius: 9px; background: transparent; box-shadow: none; }
+      .side-column .act.training .zone-heading { margin-bottom: 9px; }
+      .zone-title { color: var(--design-ink); font-size: 1rem; }
+      .side-column .act.training .zone-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
+      .side-column .act.training .zone-options .tile,
+      .side-column .act.training .zone-options .tile.sel {
+        display: flex; min-height: 34px; align-items: center; padding: 6px 8px; border: 1px solid var(--design-line) !important;
+        border-radius: 9px; background: #f3f4ed !important; color: var(--design-ink) !important; font-size: .72rem; font-weight: 600;
+      }
+      .side-column .act.training .zone-options .tile input[type="checkbox"] { width: 16px; height: 16px; margin: 0; accent-color: var(--design-green) !important; }
+      .side-column .act.training .km { display: flex; align-items: center; gap: 7px; margin: 10px 0 0; padding: 0; background: transparent; }
+      .side-column .act.training .km span { flex: 1; color: var(--design-ink); font-size: .82rem; font-weight: 700; }
+      .side-column .act.training .km b { font-size: .8rem; }
+      .side-column .act.training .km .btn { min-width: 32px; min-height: 32px; padding: 4px 8px; border: 1px solid var(--design-line); border-radius: 9px; background: var(--design-card); color: var(--design-ink); box-shadow: none; }
+      .side-column .act.training .training-extra { margin-top: 12px; padding: 12px; border: 1px solid var(--design-line); border-radius: 12px; background: #f6f7f1; color: var(--design-ink); }
+      .side-column .act.training .training-extra > b { margin: 0 0 4px; color: var(--design-ink); font-size: .88rem; }
+      .side-column .act.training .training-extra > small,
+      .side-column .act.training .training-extra .quick-choice,
+      .side-column .act.training .training-extra .quick-note { color: var(--design-muted); }
+      .side-column .act.training .training-extra .extra-choice label { color: var(--design-muted); }
+      .side-column .act.training .training-extra .extra-choice select { border-color: var(--design-line); background: var(--design-card); color: var(--design-ink); }
+      .side-column .act.training .cereal-line { border-color: var(--design-line); background: #eff2e9; }
+      .side-column .act.training .cereal-line b,
+      .side-column .act.training .cereal-line small { color: var(--design-ink); }
+      .side-column .act.training .cereal-stepper .btn { border-color: var(--design-line); background: #f4f4ed; color: var(--design-ink); box-shadow: none; }
+      .side-column .act.training .training-extra .quick-choice input[type="checkbox"] { accent-color: var(--design-green) !important; }
       .snack-row { font-size: .78rem; }
       .reset-week { order: 5; width: 100%; margin: 0 0 12px !important; }
       .reset-week .btn { padding: 7px 10px; background: transparent; color: #a44c43; box-shadow: none; font-size: .72rem; }
@@ -1431,7 +1452,7 @@ function menuView() {
       </div>
     </div>
   </div>`;
-  h += `</div><div class="menu-content-grid"><div class="meal-column">`;
+  h += `</div>`;
 
   const tile = (a, ic, n, on, k, dis) => `
     <label class="tile ${on ? "sel" : ""} ${dis ? "dis" : ""}">
@@ -1442,14 +1463,14 @@ function menuView() {
   let side = "";
   // Allenamento
   side += `<div class="act training">
-    <div class="zone-heading"><b class="zone-title">💪 Allenamento</b></div>
+    <div class="zone-heading"><b class="zone-title">⚡ Allenamento</b></div>
     <div class="zone-options">
-      ${tile("cf", "🏋️", "CrossFit", !!d.cfOn)}
-      ${tile("cyc", "❤️", "Cardio", !!d.cyc)}
+      ${tile("cf", "", "CrossFit", !!d.cfOn)}
+      ${tile("cyc", "", "Cardio", !!d.cyc)}
     </div>`;
 
   side += `<div class="km">
-    <span>🏃 Corsa</span>
+    <span>Corsa</span>
     <button type="button" class="btn" data-a="kmm">−</button>
     <b>${d.run || 0} km</b>
     <button type="button" class="btn" data-a="kmp">+</button>
@@ -1583,7 +1604,7 @@ function menuView() {
       <small>${note}</small>
     </article>`;
   };
-  side += `<details class="frequency-card" open>
+  const frequency = `<details class="frequency-card" open>
     <summary class="frequency-summary">
       <span class="frequency-heading">
         <span class="frequency-icon" aria-hidden="true">♧</span>
@@ -1596,7 +1617,7 @@ function menuView() {
       <h4>Alimenti e pasti</h4>
       <div class="frequency-grid">
         ${frequencyItem("Legumi", L, 4, true)}
-        ${Object.entries(pl.kmax).map(([k, max]) => frequencyItem(LBL[k] || k, cnt[k] || 0, max)).join("")}
+        ${Object.entries(pl.kmax).map(([k, max]) => frequencyItem((LBL[k] || k).replace(/^🍕\s*/, ""), cnt[k] || 0, max)).join("")}
       </div>
       <h4>Sfizi</h4>
       <div class="frequency-grid">
@@ -1680,7 +1701,7 @@ function menuView() {
     <button type="button" class="btn danger" data-a="resetweek">🗑️ Svuota settimana (${w === "m" ? "Martina" : "Francesco"})</button>
   </div>`;
 
-  return `${h}${meal}</div><aside class="side-column">${side}</aside></div></div>`;
+  return `${h}${frequency}<div class="menu-content-grid"><div class="meal-column">${meal}</div><aside class="side-column">${side}</aside></div></div>`;
 }
 
 function shopCalc() {
