@@ -92,10 +92,16 @@
     button, select, input, textarea { min-width: 0; font: inherit; color: var(--fg); }
     select, input, textarea { font-size: max(16px, 1em); }
 
-    .pills, .days, .chips { display: flex; gap: 8px; margin: 10px 0; }
+    .pills, .chips { display: flex; gap: 8px; margin: 10px 0; }
     .chips { flex-wrap: wrap; gap: 6px; }
-    .days { max-width: 100%; overflow-x: auto; padding: 4px 2px 8px; scrollbar-width: none; overscroll-behavior-x: contain; }
-    .days::-webkit-scrollbar { display: none; }
+    .days {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      gap: clamp(4px, 1.5vw, 8px);
+      width: 100%;
+      margin: 10px 0;
+      padding: 4px 0 8px;
+    }
 
     .pill {
       flex: 1;
@@ -107,24 +113,31 @@
       box-shadow: 0 2px 0 var(--line);
     }
     .day {
-      flex: none;
-      width: 52px;
-      height: 68px;
+      position: relative;
+      width: 100%;
+      aspect-ratio: 1;
       border: 0;
-      border-radius: 24px;
+      border-radius: 34%;
       background: var(--card);
       cursor: pointer;
       box-shadow: 0 2px 0 var(--line);
-      font-size: .85rem;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 2px;
+      gap: 3px;
+      padding: 3px 1px 8px;
+      line-height: 1;
     }
-    .day small { font-size: .72rem; opacity: .8; }
-    .day b { font-size: 1.05rem; }
-    .dot::after { content: "✿"; font-size: .8rem; color: var(--acc); }
+    .day small { font-size: clamp(.58rem, 2.5vw, .72rem); opacity: .8; }
+    .day b { font-size: clamp(.88rem, 3.8vw, 1.05rem); }
+    .day::after {
+      position: absolute;
+      bottom: 4px;
+      font-size: .58rem;
+      line-height: 1;
+    }
+    .dot::after { content: "✿"; color: var(--acc); }
     .day:not(.dot)::after { content: "·"; color: var(--mut); }
 
     .on {
@@ -133,6 +146,7 @@
       font-weight: 700;
     }
     .on::after { color: var(--onacc) !important; }
+    .day.on { box-shadow: 0 3px 0 var(--onacc); }
 
     .chip {
       font-size: .75rem;
@@ -352,7 +366,15 @@
 
     .km { display: flex; align-items: center; gap: 10px; margin-top: 12px; }
     .km span { flex: 1; }
-    .km .btn { width: 34px; height: 34px; padding: 0; font-size: 1.1rem; }
+    .km .btn {
+      width: 44px;
+      height: 44px;
+      padding: 0;
+      font-size: 1.2rem;
+      touch-action: manipulation;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
 
     .act {
       background: var(--t2);
@@ -441,8 +463,6 @@
     @media (max-width: 350px) {
       header { grid-template-columns: auto minmax(0, 1fr); }
       header .logout { grid-column: 2; justify-self: end; margin-top: -5px; }
-      .days { gap: 5px; }
-      .day { width: 43px; height: 62px; border-radius: 19px; }
       .pills { gap: 6px; }
       .pill { padding: 8px; font-size: .88rem; }
       .grid { grid-template-columns: minmax(0, 1fr); }
