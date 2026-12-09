@@ -1003,7 +1003,7 @@ const SE = A("Seitan", 95);
 const UP = A("Prodotto ultra-processato", 50);
 const FRU = A("Frutta fresca", 175);
 const SEC = A("Secondo a scelta", 1, "porz.");
-const LAT = A("Latte o bevanda vegetale", 250, "ml");
+const LAT = A("Latte vaccino", 250, "ml");
 const CFS = q => A("Crema di frutta secca", q);
 const YV = q => A("Yogurt vegetale bianco", q);
 const CRK = q => A("Crackers o taralli", q);
@@ -1483,6 +1483,12 @@ const COMPOSE_FATS = [
   ["avocado", "Avocado", "Avocado", 50, "g"],
   ["cocco-fresco", "Cocco fresco", "Cocco fresco", 35, "g"]
 ];
+const COMPOSE_DAIRIES = [
+  ["latte-vaccino", "Latte vaccino"],
+  ["yogurt-vaccino", "Yogurt vaccino"],
+  ["latte-vegetale", "Latte vegetale"],
+  ["yogurt-vegetale", "Yogurt vegetale"]
+];
 const COMPOSE_FRUITS = [
   ["stagione", "Frutta fresca di stagione"],
   ["mela", "Mela"],
@@ -1496,7 +1502,7 @@ const COMPOSE_PROTEIN_KEYS = Object.fromEntries(COMPOSE_PROTEINS.map(([id,,,,, k
 const isStarchItem = ([name]) => /^(Cereali \(pasta|Cereali$|Cereali da colazione$|Pane$|Patate$|Crackers\b)/i.test(name);
 const isProteinItem = ([name]) => /^(Legumi secchi|Tofu|Tempeh|Uova|Burger|Formaggio fresco|Formaggio stagionato|Seitan|Prodotto ultra-processato|Pesce fresco|Carne bianca|Carne rossa)/i.test(name);
 const isFatItem = ([name]) => /^(Frutta secca|Semi|Olio o frutta secca)/i.test(name);
-const isDairyItem = ([name]) => /^(Latte o bevanda vegetale|Yogurt bianco|Yogurt vegetale bianco)/i.test(name);
+const isDairyItem = ([name]) => /^(Latte vaccino|Latte o bevanda vegetale|Latte vegetale|Yogurt bianco|Yogurt greco|Yogurt vegetale)/i.test(name);
 const isFruitItem = ([name]) => name === "Frutta fresca";
 const composedState = (d, meal) => d.composition && d.composition[meal] || {};
 const hasCompositionChanges = state => Object.entries(state).some(([key, value]) => {
@@ -1574,8 +1580,14 @@ function composedMealItems(op, meal, d, pl) {
   if (state.dairy && state.dairy !== "piano") {
     items = items.map(item => {
       if (!isDairyItem(item)) return item;
-      const name = /^Latte/.test(item[0]) ? "Bevanda di soia" : "Yogurt di soia";
-      return [name, item[1], item[2]];
+      const replacements = {
+        "latte-vaccino": ["Latte vaccino", "ml"],
+        "yogurt-vaccino": ["Yogurt bianco", "g"],
+        "latte-vegetale": ["Latte vegetale", "ml"],
+        "yogurt-vegetale": ["Yogurt vegetale bianco", "g"]
+      };
+      const replacement = replacements[state.dairy];
+      return replacement ? [replacement[0], item[1], replacement[1]] : item;
     });
   }
 
@@ -1704,8 +1716,8 @@ function mealComposer(meal, op, d, who, pl) {
   }
 
   if (op.i.some(isDairyItem)) {
-    components.push(`<label>Latte e yogurt
-      ${makeSelect("dairy", state.dairy || "piano", [["piano", "Come da pasto scelto"], ["soia", "Alternativa di soia (stessa quantità del piano)"]])}
+    components.push(`<label>${meal === "col" ? "Sostituisci latte o yogurt" : "Latte e yogurt"}
+      ${makeSelect("dairy", state.dairy || "piano", [["piano", "Come da pasto scelto"], ...COMPOSE_DAIRIES.map(([id, label]) => [id, label])])}
     </label>`);
   }
 
