@@ -32,6 +32,8 @@
       --sh: rgba(75, 68, 59, .22);
       --pink: #f3b3d1;
       --onpink: #4d1c37;
+      --over-bg: #d60082;
+      --over-fg: #fff5fb;
       color-scheme: light dark;
     }
 
@@ -56,6 +58,8 @@
         --sh: rgba(0, 0, 0, .5);
         --pink: #8e3b69;
         --onpink: #ffe2f0;
+        --over-bg: #ef3aa3;
+        --over-fg: #fff5fb;
       }
     }
 
@@ -144,21 +148,21 @@
       background: var(--t2);
       transition: transform .15s;
     }
-    .chip.leg { background: var(--pink); color: var(--onpink); font-weight: 700; }
+    .chip.leg { background: #2f6b45; color: #fff; font-weight: 700; }
     .chip.x { background: var(--t1); }
     .chip.free { background: var(--t1); }
-    .chip.free.full {
-      background: var(--t1);
-      color: var(--fg);
-      border: 0;
-      box-shadow: none;
-      font-weight: 400;
-    }
     .chip.full {
       background: var(--full-bg);
       color: var(--full-fg);
       border: 1px solid var(--full-line);
       box-shadow: 0 2px 0 var(--full-line);
+      font-weight: 700;
+    }
+    .chip.over {
+      background: var(--over-bg);
+      color: var(--over-fg);
+      border: 1px solid var(--over-bg);
+      box-shadow: 0 2px 0 color-mix(in srgb, var(--over-bg), #000 18%);
       font-weight: 700;
     }
 
@@ -904,10 +908,8 @@ function sel(list, cur, pl, cnt, field) {
     <option value="">— scegli —</option>
     ${list.map(op => {
       const mx = pl.kmax[op.k];
-      const cu = cur && byId(list, cur);
-      const full = mx && (cnt[op.k] || 0) >= mx && !(cu && cu.k === op.k);
-      return `<option value="${esc(op.id)}" ${op.id === cur ? "selected" : ""} ${full ? "disabled" : ""}>
-        ${esc(lab(op))}${mx ? " · max " + mx + "/sett." : ""}${full ? " (esaurito)" : ""}
+      return `<option value="${esc(op.id)}" ${op.id === cur ? "selected" : ""}>
+        ${esc(lab(op))}${mx ? " · max " + mx + "/sett." : ""}
       </option>`;
     }).join("")}
   </select>`;
@@ -936,10 +938,12 @@ function menuView() {
 
   // Contatori frequenze
   h += `<div class="chips">
-    <span class="chip leg">${L >= 4 ? "✿" : "♡"} Legumi ${L} (min. 4)</span>
-    ${Object.entries(pl.kmax).map(([k, m]) =>
-      `<span class="chip ${k === "pf" ? "free" : ""} ${k !== "pf" && (cnt[k] || 0) >= m ? "full" : ""}">${LBL[k] || k} ${cnt[k] || 0}/${m}</span>`
-    ).join("")}
+    <span class="chip leg">Legumi ${L} (min. 4)</span>
+    ${Object.entries(pl.kmax).map(([k, m]) => {
+      const n = cnt[k] || 0;
+      const state = n > m ? "over" : n >= m ? "full" : "";
+      return `<span class="chip ${k === "pf" ? "free" : ""} ${state}">${LBL[k] || k} ${n}/${m}</span>`;
+    }).join("")}
     ${[["ci", "🍫 Cioccolato 10 g"], ["dol", "🍰 Dolcino"], ["al", "🍷 Unità alcoliche"]]
       .filter(([k]) => (pl.xmax || {})[k])
       .map(([k, n]) => `<span class="chip x ${(cnt[k] || 0) >= pl.xmax[k] ? "full" : ""}">${n} ${cnt[k] || 0}/${pl.xmax[k]}</span>`)
