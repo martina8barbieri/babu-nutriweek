@@ -824,11 +824,17 @@
     .shop-view > .shop-setup { grid-column: 1 / -1; color: #fff; background: var(--design-green); border: 0; }
     .shop-setup h3, .shop-setup .det { color: #fff; }
     .shop-setup input { background: rgba(255,255,255,.12); border-color: rgba(255,255,255,.22); color: #fff; }
+    .shop-view > .shop-list { grid-column: 1; grid-row: 2; }
+    .shop-view > .plan-pdfs { grid-column: 2; grid-row: 2; }
+    .shop-view > .shop-side { grid-column: 2; }
     .shop-view > .shop-list-with-home { grid-row: span 2; }
     .shop-view .row { border-bottom-color: var(--design-line); }
     .shop-view .btn:not(.danger) { background: var(--design-lime); color: var(--design-ink); }
     .shop-view .shop-side { align-self: stretch; }
     .shop-view .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .shop-backup-actions { display: grid; gap: 8px; }
+    .shop-backup-actions .btn { width: 100%; }
+    .shop-backup-actions input[type="file"] { width: 100%; border: 1px solid var(--design-line); border-radius: 10px; background: var(--design-card); color: var(--design-ink); font-size: .78rem; }
     .plan-pdfs { display: grid; gap: 10px; }
     .plan-pdf-upload { display: grid; gap: 7px; }
     .plan-pdf-upload input[type="file"] { width: 100%; border: 1px solid var(--design-line); border-radius: 10px; background: var(--design-card); color: var(--design-ink); }
@@ -872,7 +878,9 @@
       .menu-content-grid { display: flex; flex-direction: column; gap: 0; }
       .shop-view { grid-template-columns: minmax(0, 1fr); }
       .shop-view > .shop-setup { grid-column: auto; }
-      .shop-view > .shop-list { grid-row: auto; }
+      .shop-view > .shop-list,
+      .shop-view > .plan-pdfs,
+      .shop-view > .shop-side { grid-column: 1; grid-row: auto; }
     }
     @media (max-width: 560px) {
       .main-panel { padding: 10px 19px calc(88px + env(safe-area-inset-bottom, 0px)); }
@@ -2242,26 +2250,6 @@ function shopView() {
     <div class="det">Giorni conteggiati: <b>${days}</b>. I giorni già passati non contano. Lista comune a entrambi i piani.</div>
   </div>`;
 
-  h += `<div class="card plan-pdfs">
-    <h3>Piano nutrizionale PDF</h3>
-    <div class="plan-pdf-upload">
-      <div class="det">Carica o aggiorna il piano</div>
-      <input type="file" accept="application/pdf,.pdf" data-a="pdfupload">
-    </div>
-    <div class="plan-pdf-history">
-      ${S.planPdfs.length ? S.planPdfs.map(pdf => {
-        const date = new Date(pdf.uploadedAt).toLocaleString("it-IT", { dateStyle: "medium", timeStyle: "short" });
-        return `<div class="plan-pdf-row">
-          <span><b>${esc(pdf.name)}</b><small>Caricato il ${esc(date)}</small></span>
-          <div class="plan-pdf-actions">
-            <button type="button" class="btn" data-a="pdfopen" data-v="${esc(pdf.id)}">Apri</button>
-            <button type="button" class="btn" data-a="pdfdelete" data-v="${esc(pdf.id)}">Elimina</button>
-          </div>
-        </div>`;
-      }).join("") : `<div class="det">Nessun piano PDF nello storico.</div>`}
-    </div>
-  </div>`;
-
   const keys = Object.keys(out).sort();
   const vis = keys.filter(k => !s.have.includes(k.split("|")[0]));
   const hv = keys.filter(k => s.have.includes(k.split("|")[0]));
@@ -2283,6 +2271,26 @@ function shopView() {
     `).join("") : `<div class="det">Ancora niente in lista 🌱<br>Scegli i pasti nel menù e la spesa si compila da sola.</div>`}
   </div>`;
 
+  h += `<div class="card plan-pdfs">
+    <h3>Piano nutrizionale PDF</h3>
+    <div class="plan-pdf-upload">
+      <div class="det">Carica o aggiorna il piano</div>
+      <input type="file" accept="application/pdf,.pdf" data-a="pdfupload">
+    </div>
+    <div class="plan-pdf-history">
+      ${S.planPdfs.length ? S.planPdfs.map(pdf => {
+        const date = new Date(pdf.uploadedAt).toLocaleString("it-IT", { dateStyle: "medium", timeStyle: "short" });
+        return `<div class="plan-pdf-row">
+          <span><b>${esc(pdf.name)}</b><small>Caricato il ${esc(date)}</small></span>
+          <div class="plan-pdf-actions">
+            <button type="button" class="btn" data-a="pdfopen" data-v="${esc(pdf.id)}">Apri</button>
+            <button type="button" class="btn" data-a="pdfdelete" data-v="${esc(pdf.id)}">Elimina</button>
+          </div>
+        </div>`;
+      }).join("") : `<div class="det">Nessun piano PDF nello storico.</div>`}
+    </div>
+  </div>`;
+
   if (hv.length) {
     h += `<div class="card shop-side">
       <h3>Già in casa</h3>
@@ -2298,10 +2306,10 @@ function shopView() {
   // Backup / Condivisione manuale
   h += `<div class="card shop-side">
     <h3>Condividi o salva backup</h3>
-    <div class="det" style="margin-bottom:10px">Copia il codice per inviarlo su WhatsApp/Telegram o incollane uno ricevuto per sincronizzare il menù.</div>
-    <div class="grid">
-      <button type="button" class="btn" data-a="export">📋 Copia dati</button>
-      <button type="button" class="btn" data-a="import">📥 Incolla dati</button>
+    <div class="det" style="margin-bottom:10px">Scarica tutti i dati o carica un backup precedente.</div>
+    <div class="shop-backup-actions">
+      <button type="button" class="btn" data-a="export">⬇️ Scarica dati</button>
+      <input type="file" accept="application/json,.json" data-a="import" aria-label="Carica un backup JSON">
     </div>
   </div>`;
 
@@ -2488,28 +2496,16 @@ document.addEventListener("click", async e => {
   }
   else if (a === "export") {
     const payload = JSON.stringify({ menu: S.menu, shop: S.shop, weeks: S.weeks, weekOffset: S.weekOffset });
-    try {
-      await navigator.clipboard.writeText(payload);
-      S.msg = "Dati copiati negli appunti! 📋";
-    } catch {
-      prompt("Copia questo codice:", payload);
-    }
-  }
-  else if (a === "import") {
-    const raw = prompt("Incolla qui il codice ricevuto:");
-    if (raw) {
-      try {
-        const parsed = JSON.parse(raw);
-        if (parsed.menu) S.menu = parsed.menu;
-        if (parsed.shop) Object.assign(S.shop, parsed.shop);
-        if (parsed.weeks) S.weeks = parsed.weeks;
-        if (Number.isInteger(parsed.weekOffset)) S.weekOffset = parsed.weekOffset;
-        saveLocal();
-        S.msg = "Menù importato con successo! ✨";
-      } catch {
-        alert("Codice non valido.");
-      }
-    }
+    const blob = new Blob([payload], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `babu-nutriweek-${iso(new Date())}.json`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    S.msg = "Backup dati scaricato.";
   }
 
   render();
@@ -2546,7 +2542,28 @@ document.addEventListener("change", e => {
   if (!a) return;
   const w = S.who;
 
-  if (a === "pdfupload") {
+  if (a === "import") {
+    const file = t.files && t.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const parsed = JSON.parse(String(reader.result || ""));
+        if (parsed.menu) S.menu = parsed.menu;
+        if (parsed.shop) Object.assign(S.shop, parsed.shop);
+        if (parsed.weeks) S.weeks = parsed.weeks;
+        if (Number.isInteger(parsed.weekOffset)) S.weekOffset = parsed.weekOffset;
+        saveLocal();
+        S.msg = "Backup dati caricato con successo.";
+      } catch {
+        alert("File di backup non valido.");
+        return;
+      }
+      render();
+    };
+    reader.readAsText(file);
+  }
+  else if (a === "pdfupload") {
     const file = t.files && t.files[0];
     if (file) void savePlanPdf(file);
   }
