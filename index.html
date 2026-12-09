@@ -84,12 +84,13 @@
       .cereal-line b,
       .cereal-line small { color: #91bdd0; }
       .cereal-stepper .btn { background: rgba(236, 246, 249, .92); border-color: #78a9b9; color: #4d8398; box-shadow: 0 2px 0 #78a9b9; }
-      .training-extra .extra-choice select,
-      .training-extra .quick-choice {
+      .training-extra .extra-choice select {
         background: rgba(78, 139, 163, .30) !important;
         border-color: rgba(145, 189, 208, .58) !important;
         color: #eff8fa !important;
       }
+      .training-extra .quick-choice,
+      .training-extra .quick-note { color: #fff; }
       .cereal-total { background: transparent; }
       .swap { background: #45494c; }
     }
@@ -526,15 +527,23 @@
       color: #17333e;
     }
     .training-extra .quick-choice {
-      background: rgba(78, 139, 163, .24) !important;
-      border-color: rgba(78, 139, 163, .58) !important;
-      color: #17333e !important;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 8px;
+      color: #fff;
+      font-size: .9rem;
+      font-weight: 700;
     }
     .training-extra .quick-choice input[type=checkbox] {
       accent-color: #9ba1a3;
+      margin: 0;
     }
     .training-extra .quick-choice input[type=checkbox]:checked {
       accent-color: #edf6f9;
+    }
+    .training-extra .quick-note {
+      color: #fff;
     }
     .cereal-composer {
       display: grid;
@@ -546,7 +555,7 @@
       align-items: center;
       gap: 8px;
       padding: 7px 8px;
-      border: 1px solid rgba(78, 139, 163, .58);
+      border: 2px solid rgba(78, 139, 163, .58);
       border-radius: 14px;
       background: rgba(78, 139, 163, .24);
       color: #17333e;
@@ -1275,11 +1284,11 @@ function menuView() {
         </select>
       </div>
       ${secondSelect}
-      <label class="tile quick-choice ${quick ? "sel" : ""}" style="margin-top:8px">
+      <label class="quick-choice">
         <input type="checkbox" data-a="cfquick" ${quick ? "checked" : ""}>
         <span>Barretta proteica da 60 g come opzione rapida</span>
       </label>
-      ${quick ? `<small>La barretta sostituisce 30 g cereali, 10 g frutta secca e ½ porzione di secondo.</small>` : ""}
+      ${quick ? `<small class="quick-note">La barretta sostituisce 30 g cereali, 10 g frutta secca e ½ porzione di secondo.</small>` : ""}
     </div>`;
   }
 
