@@ -758,6 +758,19 @@
     .meal-card[open] .meal-chevron, .day-extra[open] .extra-summary > span { transform: rotate(180deg); }
     .meal-content { display: grid; gap: 8px; padding-top: 12px; }
     .meal-content select { width: 100%; }
+    .meal-composer { display: grid; gap: 9px; margin-top: 10px; padding: 12px; border: 1px solid var(--design-line); border-radius: 13px; background: #f6f7f1; }
+    .composer-heading { display: grid; gap: 3px; }
+    .composer-heading b { color: var(--design-ink); font-size: .85rem; }
+    .composer-heading small, .composer-protein small, .composer-amount { color: var(--design-muted); font-size: .72rem; line-height: 1.4; }
+    .meal-composer label { display: grid; gap: 5px; color: var(--design-ink); font-size: .78rem; font-weight: 700; }
+    .meal-composer select { width: 100%; }
+    .meal-composer input[type="text"] { width: 100%; border: 1px solid var(--design-line); border-radius: 10px; background: var(--design-card); color: var(--design-ink); }
+    .composer-protein { display: grid; gap: 8px; }
+    .composer-actions { display: flex; flex-wrap: wrap; gap: 7px; }
+    .meal-composer .btn, .meal-compose-toggle { padding: 8px 10px; border: 1px solid var(--design-line); border-radius: 9px; background: var(--design-lime); color: var(--design-ink); box-shadow: none; font-size: .75rem; }
+    .meal-compose-toggle { justify-self: start; }
+    .composer-close { background: var(--design-card) !important; }
+    .composer-note { color: var(--design-muted); }
     .meal-card .ic { color: var(--design-green); }
     .meal-card.m-col .ic { background: #f4eacb; }
     .meal-card.m-spu .ic { background: #f5e5e3; }
@@ -974,7 +987,7 @@ const o = (id, k, ...i) => ({ id, k, i });
 const MP = {
   oil: 15,
   xmax: { ci: 3, dol: 1, al: 3 },
-  kmax: { tofu: 4, uova: 3, burger: 3, fresco: 3, stag: 1, seitan: 1, ultra: 1, pesce: 2, pf: 1 },
+  kmax: { tofu: 4, uova: 3, burger: 3, fresco: 3, stag: 1, seitan: 1, ultra: 1, pesce: 2, pf: 1, piadina: 1 },
   meals: {
     col: [
       o("c1", "altro", FRU, LAT, A("Biscotti", 50)),
@@ -1038,7 +1051,7 @@ const FRU2 = A("Frutta fresca", 87);
 const FP = {
   oil: 20,
   xmax: { ci: 2, dol: 0, al: 2 },
-  kmax: { tofu: 4, uova: 3, burger: 3, fresco: 3, pesce: 3, carneb: 2, carner: 1, stag: 1, ultra: 1, pf: 1 },
+  kmax: { tofu: 4, uova: 3, burger: 3, fresco: 3, pesce: 3, carneb: 2, carner: 1, stag: 1, ultra: 1, pf: 1, piadina: 1 },
   meals: {
     col: [
       o("c1", "altro", FRU, LAT, A("Biscotti", 50)),
@@ -1121,7 +1134,8 @@ const LBL = {
   pf: "🍕 Pasto libero",
   carneb: "Carne bianca",
   carner: "Carne rossa",
-  legumi: "Legumi"
+  legumi: "Legumi",
+  piadina: "Piadina"
 };
 const IC = {
   col: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.5"/><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/></svg>',
@@ -1146,6 +1160,7 @@ const S = {
   shop: { from: iso(new Date()), n: 3, have: [], done: [] },
   msg: "Salvataggio automatico attivo su questo dispositivo 🌿",
   draft: null,
+  composerOpen: {},
   authenticated: false,
   authLoading: true,
   hasSession: false,
@@ -1374,6 +1389,150 @@ const getPlan = w => (w === "m" ? MP : FP);
 const dd = (w, i) => (S.menu[w].d[i] = S.menu[w].d[i] || {});
 const lab = o => o.i.map(x => `${x[0]} ${x[1]} ${x[2]}`).join(" + ");
 const byId = (l, id) => l.find(o => o.id === id);
+const composerKey = (who, day, meal) => `${who}-${day}-${meal}`;
+
+const COMPOSE_CARBS = [
+  ["cereali", "Cereali, pasta, riso, orzo, farro o cous cous"],
+  ["pane", "Pane"],
+  ["patate", "Patate"],
+  ["crackers", "Crackers"],
+  ["wasa", "Wasa"],
+  ["gallette", "Gallette di riso"],
+  ["castagne", "Castagne"],
+  ["piadina", "Piadina"]
+];
+const COMPOSE_PROTEINS = [
+  ["legumi-secchi", "Legumi secchi", "Legumi secchi", 45, "g", "legumi"],
+  ["legumi-cotti", "Legumi cotti", "Legumi cotti", 135, "g", "legumi"],
+  ["pasta-legumi", "Pasta o farina di legumi", "Pasta di legumi", 45, "g", "legumi"],
+  ["soia", "Soia disidratata", "Soia disidratata", 35, "g", "tofu"],
+  ["seitan", "Seitan", "Seitan", 112.5, "g", "seitan"],
+  ["tofu", "Tofu", "Tofu", 95, "g", "tofu"],
+  ["tempeh", "Tempeh", "Tempeh", 95, "g", "tofu"],
+  ["burger", "Burger vegetale", "Burger vegetale", 100, "g", "burger"],
+  ["uova", "Uova", "Uova", 2, "pz", "uova"],
+  ["albume", "Albume", "Albume", 275, "g", "uova"],
+  ["fresco", "Formaggio fresco", "Formaggio fresco", 100, "g", "fresco"],
+  ["stagionato", "Formaggio stagionato", "Formaggio stagionato", 50, "g", "stag"]
+];
+const COMPOSE_FATS = [
+  ["olio", "Olio", "Olio extravergine", 10, "g"],
+  ["frutta-secca", "Frutta secca", "Frutta secca", 15, "g"],
+  ["noci", "Noci", "Noci", 15, "g"],
+  ["mandorle", "Mandorle", "Mandorle", 15, "g"],
+  ["pistacchi", "Pistacchi", "Pistacchi", 15, "g"],
+  ["semi", "Semi", "Semi misti", 15, "g"],
+  ["cocco-secco", "Cocco essiccato", "Cocco essiccato", 15, "g"],
+  ["avocado", "Avocado", "Avocado", 50, "g"],
+  ["cocco-fresco", "Cocco fresco", "Cocco fresco", 35, "g"]
+];
+const COMPOSE_FRUITS = [
+  ["stagione", "Frutta fresca di stagione"],
+  ["mela", "Mela"],
+  ["pera", "Pera"],
+  ["banana", "Banana"],
+  ["agrumi", "Agrumi"],
+  ["fragole", "Fragole o frutti acquosi"],
+  ["frutti-rossi", "Frutti rossi"]
+];
+const COMPOSE_PROTEIN_KEYS = Object.fromEntries(COMPOSE_PROTEINS.map(([id,,,,, key]) => [id, key]));
+const isStarchItem = ([name]) => /^(Cereali \(pasta|Cereali$|Cereali da colazione$|Pane$|Patate$|Crackers\b)/i.test(name);
+const isProteinItem = ([name]) => /^(Legumi secchi|Tofu|Tempeh|Uova|Burger|Formaggio fresco|Formaggio stagionato|Seitan|Prodotto ultra-processato|Pesce fresco|Carne bianca|Carne rossa)/i.test(name);
+const isFatItem = ([name]) => /^(Frutta secca|Semi|Olio o frutta secca)/i.test(name);
+const isDairyItem = ([name]) => /^(Latte o bevanda vegetale|Yogurt bianco|Yogurt vegetale bianco)/i.test(name);
+const isFruitItem = ([name]) => name === "Frutta fresca";
+const composedState = (d, meal) => d.composition && d.composition[meal] || {};
+const hasCompositionChanges = state => Object.entries(state).some(([key, value]) => {
+  if (key === "protein1Fraction") return false;
+  if (key === "protein2") return !!value;
+  return key.startsWith("protein") ? value !== "piano" : value !== "piano";
+});
+const starchEquivalent = items => items.reduce((sum, item) => {
+  const [name, amount] = item;
+  if (/^Cereali \(pasta/i.test(name) || name === "Cereali" || name === "Cereali da colazione") return sum + amount;
+  if (name === "Pane") return sum + amount * 0.77;
+  if (name === "Patate") return sum + amount / 4;
+  if (/^Crackers\b/.test(name)) return sum + amount / 0.65;
+  return sum;
+}, 0);
+const showAmount = value => String(Number(value.toFixed(1))).replace(".", ",");
+const starchReplacement = (equivalent, source) => {
+  const amounts = {
+    cereali: [equivalent, "Cereali (pasta, riso, orzo, farro, cous cous)", "g"],
+    pane: [equivalent / 0.77, "Pane", "g"],
+    patate: [equivalent * 4, "Patate", "g"],
+    crackers: [equivalent * 0.65, "Crackers", "g"],
+    wasa: [equivalent / 50 * 4.5, "Wasa", "fette"],
+    gallette: [equivalent / 50 * 5, "Gallette di riso", "pz"],
+    castagne: [equivalent * 2, "Castagne", "g"],
+    piadina: [equivalent / 100, "Piadina", "pz"]
+  };
+  return amounts[source];
+};
+
+function composedMealItems(op, meal, d, pl) {
+  const state = composedState(d, meal);
+  let items = op.i.map(item => [...item]);
+
+  if (state.carb && state.carb !== "piano") {
+    const equivalent = starchEquivalent(items);
+    items = items.filter(item => !isStarchItem(item));
+    const replacement = starchReplacement(equivalent, state.carb);
+    if (replacement && equivalent > 0) items.push([replacement[1], replacement[0], replacement[2]]);
+  }
+
+  if (state.protein1 && (state.protein1 !== "piano" || state.protein2)) {
+    const split = state.protein2 ? Math.max(0, Math.min(1, Number(state.protein1Fraction) || 0.5)) : 1;
+    const secondShare = state.protein2 ? 1 - split : 0;
+    const originalProteins = items.filter(isProteinItem);
+    items = items.filter(item => !isProteinItem(item));
+    const addProtein = (source, share) => {
+      if (!source || share <= 0) return;
+      if (source === "piano") {
+        items.push(...originalProteins.map(([name, amount, unit]) => [name, amount * share, unit]));
+        return;
+      }
+      const option = COMPOSE_PROTEINS.find(([id]) => id === source);
+      if (option) items.push([option[2], option[3] * share, option[4]]);
+    };
+    addProtein(state.protein1, split);
+    addProtein(state.protein2, secondShare);
+  }
+
+  if (state.fat && state.fat !== "piano") {
+    const itemFatUnits = items.reduce((sum, item) => {
+      if (!isFatItem(item)) return sum;
+      return sum + item[1] / (/^Olio o frutta secca/.test(item[0]) ? 10 : 15);
+    }, 0);
+    const fatUnits = itemFatUnits || ((meal === "pra" || meal === "cen") && op.k !== "pf" ? (pl.oil || 15) / 10 : 0);
+    items = items.filter(item => !isFatItem(item));
+    const option = COMPOSE_FATS.find(([id]) => id === state.fat);
+    if (option && fatUnits > 0) items.push([option[2], fatUnits * option[3], option[4]]);
+  }
+
+  if (state.dairy && state.dairy !== "piano") {
+    items = items.map(item => {
+      if (!isDairyItem(item)) return item;
+      const name = /^Latte/.test(item[0]) ? "Bevanda di soia" : "Yogurt di soia";
+      return [name, item[1], item[2]];
+    });
+  }
+
+  if (state.fruit && state.fruit !== "piano") {
+    const fruit = COMPOSE_FRUITS.find(([id]) => id === state.fruit);
+    if (fruit) items = items.map(item => isFruitItem(item) ? [fruit[1], item[1], item[2]] : item);
+  }
+
+  return items;
+}
+
+function piadinasUsed(who, exceptDay, exceptMeal) {
+  return Object.entries(S.menu[who].d).reduce((total, [day, data]) => {
+    return total + Object.entries(data.composition || {}).filter(([meal, item]) =>
+      !(Number(day) === exceptDay && meal === exceptMeal) && item.carb === "piadina"
+    ).length;
+  }, 0);
+}
 
 function counts(w, pl) {
   const c = {};
@@ -1382,9 +1541,23 @@ function counts(w, pl) {
     for (const x of ["ci", "dol", "al"]) {
       if (d[x]) c[x] = (c[x] || 0) + 1;
     }
+    for (const [m] of MEALS) {
+      if (composedState(d, m).carb === "piadina") c.piadina = (c.piadina || 0) + 1;
+    }
     for (const m of ["pra", "cen"]) {
       const op = d[m] && byId(pl.meals[m], d[m]);
-      if (op) c[op.k] = (c[op.k] || 0) + 1;
+      if (!op) continue;
+      const state = composedState(d, m);
+      if (state.protein1 && (state.protein1 !== "piano" || state.protein2)) {
+        const firstShare = state.protein2 ? Math.max(0, Math.min(1, Number(state.protein1Fraction) || 0.5)) : 1;
+        const secondShare = state.protein2 ? 1 - firstShare : 0;
+        const firstKey = state.protein1 === "piano" ? op.k : COMPOSE_PROTEIN_KEYS[state.protein1];
+        const secondKey = COMPOSE_PROTEIN_KEYS[state.protein2];
+        if (firstKey) c[firstKey] = (c[firstKey] || 0) + firstShare;
+        if (secondKey && secondShare > 0) c[secondKey] = (c[secondKey] || 0) + secondShare;
+      } else {
+        c[op.k] = (c[op.k] || 0) + 1;
+      }
     }
   }
   return c;
@@ -1400,6 +1573,90 @@ function sel(list, cur, pl, cnt, field) {
       </option>`;
     }).join("")}
   </select>`;
+}
+
+function mealComposer(meal, op, d, who, pl) {
+  const state = composedState(d, meal);
+  const components = [];
+  const makeSelect = (group, value, options) => `<select data-a="compose" data-m="${meal}" data-group="${group}">
+    ${options.map(([id, label, disabled = false]) => `<option value="${id}" ${value === id ? "selected" : ""} ${disabled ? "disabled" : ""}>${esc(label)}</option>`).join("")}
+  </select>`;
+
+  const carbEquivalent = starchEquivalent(op.i);
+  if (carbEquivalent > 0) {
+    const selected = state.carb || "piano";
+    const options = [["piano", "Come da pasto scelto"]];
+    for (const [id, label] of COMPOSE_CARBS) {
+      const replacement = starchReplacement(carbEquivalent, id);
+      const disabled = id === "piadina" && piadinasUsed(who, S.day, meal) >= (pl.kmax.piadina || 1);
+      options.push([id, disabled ? `${label} (limite settimanale raggiunto)` : `${label} · ${showAmount(replacement[0])} ${replacement[2]}`, disabled]);
+    }
+    components.push(`<label>Gruppo cereali <span class="composer-amount">${showAmount(carbEquivalent)} g equivalenti di cereali</span>
+      ${makeSelect("carb", selected, options)}
+    </label>`);
+  }
+
+  if ((meal === "pra" || meal === "cen") && op.k !== "pf" && op.i.some(isProteinItem)) {
+    const protein1 = state.protein1 || "piano";
+    const protein2 = state.protein2 || "";
+    const fraction = state.protein2 ? Number(state.protein1Fraction) || 0.5 : 1;
+    const optionLabel = ([id, label, , quantity, unit]) => [id, `${label} · circa ${showAmount(quantity)} ${unit}`];
+    const proteinOptions = [["piano", "Secondo del pasto scelto"], ...COMPOSE_PROTEINS.map(optionLabel)];
+    const secondOptions = [["", "— nessuna seconda fonte —"], ...COMPOSE_PROTEINS.filter(([id]) => id !== protein1).map(optionLabel)];
+    components.push(`<div class="composer-protein">
+      <label>Fonte proteica 1${state.protein2 ? ` · ${showAmount(fraction * 100)}%` : ""}
+        ${makeSelect("protein1", protein1, proteinOptions)}
+      </label>
+      ${state.protein2 ? `<label>Quota della prima fonte
+        <select data-a="compose" data-m="${meal}" data-group="protein1Fraction">
+          ${[0.25, 0.5, 0.75].map(value => `<option value="${value}" ${fraction === value ? "selected" : ""}>${showAmount(value * 100)}%</option>`).join("")}
+        </select>
+      </label>` : ""}
+      <label>Fonte proteica 2 (facoltativa) · porzione restante
+        ${makeSelect("protein2", protein2, secondOptions)}
+      </label>
+      <small>Per le quantità indicate come “circa” uso il punto medio dell’intervallo fornito: legumi secchi 40–50 g o cotti 120–150 g; pasta di legumi 40–50 g; soia disidratata 30–40 g; seitan 100–125 g; tofu/tempeh 90–100 g; burger 90–110 g; 2 uova o albume 250–300 g.</small>
+    </div>`);
+  }
+
+  if ((meal === "pra" || meal === "cen") && op.k !== "pf") {
+    components.push(`<label>Verdure · almeno ½ piatto, peso libero
+      <input type="text" data-a="compose" data-m="${meal}" data-group="veg" placeholder="es. verdure di stagione" value="${esc(state.veg || "")}">
+    </label>`);
+  }
+
+  if (op.i.some(isDairyItem)) {
+    components.push(`<label>Latte e yogurt
+      ${makeSelect("dairy", state.dairy || "piano", [["piano", "Come da pasto scelto"], ["soia", "Alternativa di soia (stessa quantità del piano)"]])}
+    </label>`);
+  }
+
+  const itemFatUnits = op.i.reduce((sum, item) => !isFatItem(item) ? sum : sum + item[1] / (/^Olio o frutta secca/.test(item[0]) ? 10 : 15), 0);
+  const fatUnits = itemFatUnits || ((meal === "pra" || meal === "cen") && op.k !== "pf" ? (pl.oil || 15) / 10 : 0);
+  if (fatUnits > 0) {
+    const options = [["piano", "Come da pasto scelto"], ...COMPOSE_FATS.map(([id, label, , quantity, unit]) =>
+      [id, `${label} · ${showAmount(fatUnits * quantity)} ${unit}`]
+    )];
+    components.push(`<label>Gruppo grassi <span class="composer-amount">${showAmount(fatUnits)} equivalenti da 10 g di olio</span>
+      ${makeSelect("fat", state.fat || "piano", options)}
+    </label>`);
+  }
+
+  if (op.i.some(isFruitItem)) {
+    components.push(`<label>Frutta fresca · quantità del piano
+      ${makeSelect("fruit", state.fruit || "piano", [["piano", "Come da pasto scelto"], ...COMPOSE_FRUITS.map(([id, label]) => [id, label])])}
+    </label>`);
+  }
+
+  if (!components.length) return `<small class="composer-note">Per questo pasto non ci sono gruppi sostituibili con le equivalenze indicate; puoi mantenere la scelta del piano.</small>`;
+  return `<div class="meal-composer">
+    <div class="composer-heading"><b>Componi a partire da questa scelta</b><small>Le quantità si adattano alle equivalenze indicate; il pasto originale resta disponibile.</small></div>
+    ${components.join("")}
+    <div class="composer-actions">
+      ${hasCompositionChanges(state) ? `<button type="button" class="btn" data-a="resetComposer" data-m="${meal}">Ripristina pasto originale</button>` : ""}
+      <button type="button" class="btn composer-close" data-a="toggleComposer" data-m="${meal}">Chiudi compositore</button>
+    </div>
+  </div>`;
 }
 
 function menuView() {
@@ -1646,11 +1903,14 @@ function menuView() {
   for (const [m, nm] of MEALS) {
     const cur = d[m];
     const op = cur && byId(pl.meals[m], cur);
-    const description = op ? "Pasto pianificato" : `Scegli ${nm.toLowerCase()}`;
-    const mealGuidance = (m === "pra" || m === "cen") && (!op || op.k !== "pf")
+    const state = composedState(d, m);
+    const isComposed = op && hasCompositionChanges(state);
+    const description = isComposed ? "Pasto composto" : op ? "Pasto pianificato" : `Scegli ${nm.toLowerCase()}`;
+    const mealGuidance = (m === "pra" || m === "cen") && op?.k !== "pf"
       ? `Verdure ½ piatto · olio ${pl.oil || 15} g`
       : "";
-    meal += `<details class="card meal-card m-${m}">
+    const composerIsOpen = S.composerOpen[composerKey(w, S.day, m)];
+    meal += `<details class="card meal-card m-${m}" ${composerIsOpen ? "open" : ""}>
       <summary class="meal-summary">
         <span class="ic">${IC[m]}</span>
         <span class="meal-copy"><small>${nm}</small><b>${esc(description)}</b>${mealGuidance ? `<small class="meal-guidance">${mealGuidance}</small>` : ""}</span>
@@ -1658,6 +1918,10 @@ function menuView() {
       </summary>
       <div class="meal-content">
         ${sel(pl.meals[m], cur, pl, cnt, m)}
+        ${op && op.k !== "pf" ? composerIsOpen
+          ? mealComposer(m, op, d, w, pl)
+          : `<button type="button" class="btn meal-compose-toggle" data-a="toggleComposer" data-m="${m}">＋ Componi o sostituisci ingredienti</button>`
+          : ""}
       </div>`;
     meal += `</details>`;
     if (m === "cen" && cur && d.pra === cur) {
@@ -1732,10 +1996,11 @@ function shopCalc() {
       for (const [m] of MEALS) {
         const op = d[m] && byId(pl.meals[m], d[m]);
         if (op) {
-          op.i.forEach(add);
+          composedMealItems(op, m, d, pl).forEach(add);
           if ((m === "pra" || m === "cen") && op.k !== "pf") {
-            add(["Olio extravergine", pl.oil || 15, "g"]);
-            add(["Verdure", 1, "porz."]);
+            const state = composedState(d, m);
+            if (!state.fat || state.fat === "piano") add(["Olio extravergine", pl.oil || 15, "g"]);
+            add([state.veg ? `Verdure (${state.veg})` : "Verdure", 1, "porz."]);
           }
         }
       }
@@ -1964,6 +2229,18 @@ document.addEventListener("click", async e => {
     delete S.menu[S.who].d[S.day];
     saveLocal();
   }
+  else if (a === "toggleComposer") {
+    const key = composerKey(S.who, S.day, b.dataset.m);
+    S.composerOpen[key] = !S.composerOpen[key];
+  }
+  else if (a === "resetComposer") {
+    const d = dd(S.who, S.day);
+    if (d.composition) {
+      delete d.composition[b.dataset.m];
+      if (!Object.keys(d.composition).length) delete d.composition;
+    }
+    saveLocal();
+  }
   else if (a === "resetweek") {
     if (confirm("Vuoi azzerare tutti i pasti della settimana per " + (S.who === "m" ? "Martina" : "Francesco") + "?")) {
       S.menu[S.who].d = {};
@@ -2070,6 +2347,45 @@ document.addEventListener("change", e => {
     const d = dd(w, S.day);
     if (t.value) d[t.dataset.m] = t.value;
     else delete d[t.dataset.m];
+    if (d.composition) {
+      delete d.composition[t.dataset.m];
+      if (!Object.keys(d.composition).length) delete d.composition;
+    }
+  }
+  else if (a === "compose") {
+    const d = dd(w, S.day);
+    d.composition = d.composition || {};
+    const meal = t.dataset.m;
+    const state = d.composition[meal] || (d.composition[meal] = {});
+    const group = t.dataset.group;
+    if (group === "protein1") {
+      state.protein1 = t.value;
+      if (state.protein2 === t.value) {
+        delete state.protein2;
+        delete state.protein1Fraction;
+      } else if (state.protein2) {
+        state.protein1Fraction = Math.min(0.75, Number(state.protein1Fraction) || 0.5);
+      } else {
+        delete state.protein1Fraction;
+      }
+    } else if (group === "protein2") {
+      if (t.value) {
+        state.protein1 = state.protein1 || "piano";
+        state.protein2 = t.value;
+        if (!state.protein1Fraction || state.protein1Fraction >= 1) state.protein1Fraction = 0.5;
+      } else {
+        delete state.protein2;
+        delete state.protein1Fraction;
+      }
+    } else if (group === "protein1Fraction") {
+      state.protein1Fraction = Math.max(0.25, Math.min(0.75, Number(t.value) || 0.5));
+    } else if (t.value === "piano") {
+      delete state[group];
+    } else {
+      state[group] = t.value;
+    }
+    if (!Object.keys(state).length) delete d.composition[meal];
+    if (!Object.keys(d.composition).length) delete d.composition;
   }
   else if (a === "cf") {
     const d = dd(w, S.day);

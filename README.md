@@ -1,5 +1,22 @@
 # Babu NutriWeek
 
+## Comporre un pasto
+
+Nel dettaglio di un pasto seleziona prima una proposta del piano, poi scegli
+“Componi o sostituisci ingredienti”. Il compositore mantiene le porzioni del
+pasto di partenza e permette di sostituire i gruppi presenti usando le
+equivalenze indicate: cereali, seconde fonti proteiche, grassi, latte/yogurt e
+frutta. Per i secondi si possono anche dividere le porzioni tra due fonti; le
+frequenze e la lista della spesa si aggiornano con la composizione scelta.
+Per pranzo e cena puoi indicare le verdure: la porzione resta almeno mezzo
+piatto, senza un peso imposto; puoi anche sostituire l'olio con una delle
+alternative del gruppo grassi.
+
+Le quantità proteiche mostrate come “circa” sono il punto medio degli
+intervalli forniti. La piadina è limitata a una scelta settimanale. Per
+annullare le sostituzioni usa “Ripristina pasto originale”; la proposta
+iniziale del piano resta invariata.
+
 ## Configurare l'accesso condiviso
 
 L'app usa Supabase Auth per l'accesso con email e password. Non contiene una
