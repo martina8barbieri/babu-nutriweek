@@ -64,10 +64,10 @@
         --over-bg: #ef3aa3;
         --over-fg: #fff5fb;
       }
-      .pill.profile-m { background: rgba(138, 107, 255, .16); color: #b9adff; border-color: rgba(138, 107, 255, .42); }
-      .pill.profile-p { background: rgba(168, 181, 158, .18); color: #cbd3c4; border-color: rgba(168, 181, 158, .42); }
-      .pill.profile-m.on { background: rgba(138, 107, 255, .78) !important; color: #fff !important; }
-      .pill.profile-p.on { background: rgba(168, 181, 158, .82) !important; color: #fff !important; }
+      .pill.profile-m { background: rgba(243, 179, 209, .18); color: #f4bfd8; border-color: rgba(243, 179, 209, .42); }
+      .pill.profile-p { background: rgba(223, 232, 214, .18); color: #cbd3c4; border-color: rgba(223, 232, 214, .42); }
+      .pill.profile-m.on { background: #f3b3d1 !important; color: #4d1c37 !important; }
+      .pill.profile-p.on { background: #b8c9aa !important; color: #354331 !important; }
     }
 
     html {
@@ -124,24 +124,24 @@
       box-shadow: 0 2px 0 var(--line);
     }
     .pill.profile-m {
-      background: rgba(138, 107, 255, .16);
-      color: #5e4db0;
-      border: 1px solid rgba(138, 107, 255, .34);
+      background: rgba(243, 179, 209, .38);
+      color: #4d1c37;
+      border: 1px solid rgba(243, 179, 209, .72);
     }
     .pill.profile-p {
-      background: rgba(168, 181, 158, .28);
-      color: #5d6854;
-      border: 1px solid rgba(128, 145, 117, .42);
+      background: rgba(223, 232, 214, .72);
+      color: #46513f;
+      border: 1px solid rgba(156, 175, 145, .58);
     }
     .pill.profile-m.on {
-      background: rgba(138, 107, 255, .82) !important;
-      color: #fff !important;
-      box-shadow: 0 3px 0 #6244c7;
+      background: #f3b3d1 !important;
+      color: #4d1c37 !important;
+      box-shadow: 0 3px 0 #d68baa;
     }
     .pill.profile-p.on {
-      background: rgba(168, 181, 158, .92) !important;
-      color: #fff !important;
-      box-shadow: 0 3px 0 #778266;
+      background: #b8c9aa !important;
+      color: #354331 !important;
+      box-shadow: 0 3px 0 #8fa17f;
     }
     .day {
       width: 100%;
@@ -696,8 +696,8 @@
     .menu-toolbar-top { display: flex; justify-content: flex-end; align-items: center; }
     .menu-toolbar .pills { margin: 0; width: min(100%, 300px); }
     .menu-toolbar .pill { border: 1px solid var(--design-line); box-shadow: none; font-weight: 700; }
-    .menu-toolbar .pill.profile-m:not(.on) { background: rgba(138,107,255,.12); color: #5943a5; }
-    .menu-toolbar .pill.profile-p:not(.on) { background: rgba(168,181,158,.22); color: #46513f; }
+    .menu-toolbar .pill.profile-m:not(.on) { background: rgba(243,179,209,.32); color: #6f3c5a; }
+    .menu-toolbar .pill.profile-p:not(.on) { background: rgba(223,232,214,.72); color: #46513f; }
     .menu-toolbar .days { display: block; margin: 0; padding: 12px; border-radius: 17px; background: var(--design-green); }
     .days-period { display: flex; align-items: center; gap: 8px; margin: 0 0 9px; color: #fff; font-size: .82rem; font-weight: 700; }
     .week-navigation { display: flex; align-items: center; justify-content: center; width: 100%; }
@@ -895,6 +895,8 @@
       .menu-toolbar .pills { width: 100%; padding: 3px; border: 1px solid var(--design-line); border-radius: 11px; background: var(--design-card); gap: 3px; }
       .menu-toolbar .pill { min-height: 34px; padding: 6px 12px; border: 0; border-radius: 8px; background: transparent; color: #64736a; box-shadow: none; font-size: .8rem; }
       .menu-toolbar .pill.profile-m:not(.on), .menu-toolbar .pill.profile-p:not(.on) { background: transparent; color: #64736a; }
+      .menu-toolbar .pill.profile-m.on { background: #f3b3d1 !important; color: #4d1c37 !important; }
+      .menu-toolbar .pill.profile-p.on { background: #b8c9aa !important; color: #354331 !important; }
       .menu-toolbar .pill.on { background: var(--design-green) !important; color: #fff !important; }
       .menu-toolbar .days { padding: 11px 9px 9px; border-radius: 15px; }
       .days-period { margin-bottom: 8px; font-size: .78rem; }
@@ -1587,6 +1589,21 @@ function composedMealItems(op, meal, d, pl) {
   );
 }
 
+const mealDescription = (op, meal, d, pl) => {
+  if (!op) return "";
+  if (op.k === "pf") return "Pasto libero";
+  const items = composedMealItems(op, meal, d, pl);
+  const parts = items.map(([name, amount, unit]) => {
+      const quantity = unit === "g" ? `${showAmount(amount, "g")} g` : `${showAmount(amount, unit)} ${unit}`;
+      return `${name} ${quantity}`;
+    });
+  if ((meal === "pra" || meal === "cen") && op.k !== "pf") {
+    const state = composedState(d, meal);
+    if (!state.fat || state.fat === "piano") parts.push(`Olio extravergine ${pl.oil || 15} g`);
+  }
+  return parts.join(" + ");
+};
+
 function piadinasUsed(who, exceptDay, exceptMeal) {
   return Object.entries(S.menu[who].d).reduce((total, [day, data]) => {
     return total + Object.entries(data.composition || {}).filter(([meal, item]) =>
@@ -1983,8 +2000,7 @@ function menuView() {
     const cur = d[m];
     const op = cur && byId(pl.meals[m], cur);
     const state = composedState(d, m);
-    const isComposed = op && hasCompositionChanges(state);
-    const description = isComposed ? "Pasto composto" : op ? "Pasto pianificato" : `Scegli ${nm.toLowerCase()}`;
+    const description = op ? mealDescription(op, m, d, pl) : `Scegli ${nm}`;
     const mealGuidance = (m === "pra" || m === "cen") && op?.k !== "pf"
       ? `Verdure ½ piatto · olio ${pl.oil || 15} g`
       : "";
