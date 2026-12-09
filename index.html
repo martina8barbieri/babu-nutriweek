@@ -481,6 +481,18 @@
       background: #f6f7f1;
       color: var(--design-ink);
     }
+    .run-guidance {
+      display: grid;
+      gap: 4px;
+      margin-top: 10px;
+      padding: 10px 12px;
+      border: 1px solid var(--design-line);
+      border-radius: 12px;
+      background: #f6f7f1;
+      color: var(--design-ink);
+      font-size: .8rem;
+    }
+    .run-guidance span { color: var(--design-muted); line-height: 1.45; }
     .training-extra b { display: block; margin-bottom: 4px; }
     .training-extra small {
       display: block;
@@ -698,7 +710,8 @@
     .dname { color: var(--design-ink); font: 400 1.9rem/1.1 "DM Serif Display", Georgia, serif; }
     .dm { color: var(--design-muted); font-size: .86rem; }
     .menu-content-grid { display: flex; flex-direction: column; gap: 0; }
-    .snack-column, .meal-column, .training-column { width: 100%; min-width: 0; }
+    .meal-column, .training-column { width: 100%; min-width: 0; }
+    .snack-column { width: 100%; min-width: 0; }
     .meal-column > .card, .training-column > .card {
       margin: 0 0 12px; padding: 15px 17px; border: 1px solid var(--design-line);
       border-radius: 17px; background: var(--design-card); box-shadow: var(--design-shadow);
@@ -752,7 +765,6 @@
     .meal-card.m-mer .ic { background: #f8e6db; }
     .meal-card.m-cen .ic { background: #e8eee8; }
     .mobile-day-heading { display: none; }
-    .menu-actions { display: flex; justify-content: flex-end; margin: 0 0 12px; }
     .clear-day { flex: none; padding: 9px 10px; background: transparent; color: var(--design-muted); box-shadow: none; border: 1px solid var(--design-line); font-size: .75rem; }
     .meal-column .act.ex { background: var(--design-card); }
     .meal-column .act.day-extra {
@@ -873,9 +885,10 @@
       .frequency-count { font-size: .75rem; }
       .frequency-item small { font-size: .59rem; }
       .mobile-day-heading { display: block; order: -0; margin: 0 0 8px; }
+      .mobile-day-heading-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
       .mobile-day-heading h2 { margin: 0; color: var(--design-ink); font: 400 1.48rem/1.1 "DM Serif Display", Georgia, serif; }
       .mobile-day-heading p { margin: 3px 0 0; color: var(--design-muted); font-size: .76rem; }
-      .menu-actions { width: 100%; }
+      .mobile-day-heading .clear-day { padding: 7px 8px; font-size: .66rem; white-space: nowrap; }
       .meal-card { order: 0; width: 100%; margin: 0 0 7px !important; padding: 10px 11px !important; border-radius: 15px !important; box-shadow: none !important; }
       .meal-summary { gap: 9px; }
       .meal-card .ic { width: 28px; height: 28px; flex: none; }
@@ -886,11 +899,11 @@
       .meal-content { padding-top: 10px; }
       .meal-content .det { font-size: .72rem; }
       .meal-warning { order: 0; }
-      .meal-column .act.day-extra { order: 1; width: 100%; margin: 0 0 12px !important; padding: 12px 13px !important; border: 1px solid var(--design-line); border-radius: 14px; }
+      .meal-column .act.day-extra { order: 2; width: 100%; margin: 0 0 12px !important; padding: 12px 13px !important; border: 1px solid var(--design-line); border-radius: 14px; }
       .extra-summary b { font-size: .9rem; }
       .extra-content .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-      .training-column .act.training { order: 2; width: 100%; margin-bottom: 12px; padding: 14px; border: 1px solid var(--design-line); border-radius: 15px; background: var(--design-card); }
-      .snack-column .act.tr { order: 3; width: 100%; margin-bottom: 12px; padding: 14px; border: 1px solid var(--design-line); border-radius: 15px; background: var(--design-card); }
+      .training-column .act.training { order: 3; width: 100%; margin-bottom: 12px; padding: 14px; border: 1px solid var(--design-line); border-radius: 15px; background: var(--design-card); }
+      .snack-column .act.tr { order: 1; width: 100%; margin-bottom: 7px; padding: 14px; border: 1px solid var(--design-line); border-radius: 15px; background: var(--design-card); }
       .training-column .act.training .zone-heading { margin-bottom: 9px; }
       .zone-title { color: var(--design-ink); font-size: 1rem; }
       .training-column .act.training .zone-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
@@ -1433,6 +1446,7 @@ function menuView() {
         <div class="dm">${dt.toLocaleDateString("it-IT", { month: "long" })}</div>
       </div>
     </div>
+    <button type="button" class="btn clear-day" data-a="clearday">🗑️ Svuota giorno</button>
   </div>`;
   h += `</div>`;
 
@@ -1457,6 +1471,15 @@ function menuView() {
     <b>${d.run || 0} km</b>
     <button type="button" class="btn" data-a="kmp">+</button>
   </div>`;
+
+  if (d.run && pl.run) {
+    const runItems = pl.run.slice(0, Math.min(d.run, 4))
+      .map(x => esc(`${x[0]} ${x[1]} ${x[2]}`)).join(" + ");
+    side += `<div class="run-guidance">
+      <b>Extra corsa · ${d.run} km</b>
+      <span>${runItems}${d.run > 4 ? " (e così via)" : ""}</span>
+    </div>`;
+  }
 
   if (d.cfOn || d.cyc) {
     const quick = !!d.cfQuick;
@@ -1546,9 +1569,6 @@ function menuView() {
     </div>`;
   }
 
-  if (d.run && pl.run) {
-    side += `<div class="det">Extra corsa: ${pl.run.slice(0, Math.min(d.run, 4)).map(x => esc(`${x[0]} ${x[1]} ${x[2]}`)).join(" + ")}${d.run > 4 ? " (e così via)" : ""}</div>`;
-  }
   side += `</div>`;
   const training = side;
   side = "";
@@ -1618,7 +1638,10 @@ function menuView() {
   let meal = "";
   const plannedMeals = MEALS.filter(([m]) => d[m]).length;
   meal += `<div class="mobile-day-heading">
-    <h2>${FULL[S.day]} ${dt.getDate()} ${monthName(dt)}</h2>
+    <div class="mobile-day-heading-top">
+      <h2>${FULL[S.day]} ${dt.getDate()} ${monthName(dt)}</h2>
+      <button type="button" class="btn clear-day" data-a="clearday">🗑️ Svuota giorno</button>
+    </div>
     <p>${plannedMeals} di ${MEALS.length} pasti pianificati</p>
   </div>`;
   for (const [m, nm] of MEALS) {
@@ -1644,9 +1667,7 @@ function menuView() {
     }
   }
 
-  meal += `<div class="menu-actions">
-    <button type="button" class="btn clear-day" data-a="clearday">🗑️ Svuota giorno</button>
-  </div>`;
+  meal += `<div class="snack-column">${snacks}</div>`;
 
   // Extra del giorno
   const dr = S.draft || {};
@@ -1682,7 +1703,6 @@ function menuView() {
   </div>`;
 
   return `${h}${frequency}<div class="menu-content-grid">
-    <aside class="snack-column">${snacks}</aside>
     <div class="meal-column">${meal}</div>
     <aside class="training-column">${training}</aside>
   </div>${resetWeek}</div>`;
