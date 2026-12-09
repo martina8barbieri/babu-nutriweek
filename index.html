@@ -64,6 +64,19 @@
         --over-bg: #ef3aa3;
         --over-fg: #fff5fb;
       }
+      .pill.profile-m { background: #5a403a; color: #f6ddd7; }
+      .pill.profile-p { background: #354c57; color: #dcebf1; }
+      .pill.profile-m.on { background: #a66b61 !important; color: #fffaf7 !important; }
+      .pill.profile-p.on { background: #5f8fa3 !important; color: #fff !important; }
+      .act.training { background: #2f4650; border-color: #70a1b2; }
+      .act.training .tile.sel,
+      .training-extra .tile.sel {
+        background: #70a1b2;
+        border-color: #91bdd0;
+        color: #eff8fa;
+      }
+      .training-extra { background: #304750; border-color: #70a1b2; }
+      .swap { background: #45494c; }
     }
 
     html {
@@ -118,6 +131,24 @@
       padding: 9px 14px;
       cursor: pointer;
       box-shadow: 0 2px 0 var(--line);
+    }
+    .pill.profile-m {
+      background: #f3d9d3;
+      color: #6d4038;
+    }
+    .pill.profile-p {
+      background: #d9e3e9;
+      color: #365260;
+    }
+    .pill.profile-m.on {
+      background: #cf8174 !important;
+      color: #fffaf7 !important;
+      box-shadow: 0 3px 0 #95584e;
+    }
+    .pill.profile-p.on {
+      background: #6d96aa !important;
+      color: #fff !important;
+      box-shadow: 0 3px 0 #466d7d;
     }
     .day {
       width: 100%;
@@ -388,6 +419,16 @@
       padding: 12px 14px;
       margin: 12px 0;
     }
+    .act.training {
+      background: #e6f1f5;
+      border-color: #78a9b9;
+    }
+    .act.training .tile.sel,
+    .training-extra .tile.sel {
+      background: #91bdd0;
+      border-color: #4d8398;
+      color: #17333e;
+    }
     .act.tr { background: var(--t1); border-color: var(--warn); }
     .act.ex { background: var(--t3); border-color: var(--mut); }
     .act.ex input[type=text],
@@ -409,9 +450,9 @@
     .training-extra {
       margin-top: 10px;
       padding: 10px 12px;
-      border: 1px solid var(--line);
+      border: 1px solid #78a9b9;
       border-radius: 16px;
-      background: color-mix(in srgb, var(--t3), var(--card) 35%);
+      background: #edf6f8;
     }
     .training-extra b { display: block; margin-bottom: 4px; }
     .training-extra small {
@@ -481,7 +522,7 @@
       min-width: 0;
       margin: 16px 0;
       padding: 8px 8px 8px 16px;
-      background: var(--t4);
+      background: #dfe1e3;
       border-radius: 999px;
     }
     .swap span { min-width: 0; font-weight: 500; }
@@ -1014,7 +1055,7 @@ function menuView() {
 
   let h = `<div class="pills">
     ${[["m", "Martina"], ["p", "Francesco"]].map(([k, n]) =>
-      `<button type="button" class="pill ${w === k ? "on" : ""}" data-a="who" data-v="${k}">${n}</button>`
+      `<button type="button" class="pill profile-${k} ${w === k ? "on" : ""}" data-a="who" data-v="${k}">${n}</button>`
     ).join("")}
   </div>`;
 
@@ -1062,7 +1103,7 @@ function menuView() {
     </label>`;
 
   // Allenamento
-  h += `<div class="act">
+  h += `<div class="act training">
     <div class="zone-heading"><b class="zone-title">💪 Allenamento</b></div>
     <div class="zone-options">
       ${tile("cf", "🏋️", "CrossFit", !!d.cfOn)}
