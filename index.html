@@ -419,6 +419,16 @@
       color: var(--mut);
       line-height: 1.55;
     }
+    .training-extra .extra-choice {
+      display: grid;
+      gap: 6px;
+      margin-top: 8px;
+    }
+    .training-extra .extra-choice label {
+      color: var(--mut);
+      font-size: .78rem;
+      font-weight: 700;
+    }
     .zone-heading { margin-bottom: 9px; }
     .zone-title { font-size: 1.22rem; line-height: 1.25; font-weight: 700; }
     .zone-options { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; }
@@ -1027,19 +1037,97 @@ function menuView() {
   </div>`;
 
   if (d.cfOn || d.cyc) {
-    const cur = d.cf || pl.cf[0]?.id;
+    const quick = !!d.cfQuick;
+    const cerealOptions = w === "m"
+      ? [
+          ["m-c60-pavesini", quick ? "1 pacchetto Pavesini" : "2 pacchetti Pavesini"],
+          ["m-c60-gelee", quick ? "3-4 caramelle gelée" : "6-8 caramelle gelée"],
+          ["m-c60-polpa", quick ? "1 polpa di frutta 100 g" : "2 polpe di frutta 100 g"],
+          ["m-c60-succo", quick ? "1 succo di frutta 200 ml" : "2 succhi di frutta 200 ml"],
+          ["m-c60-disidratata", quick ? "30 g frutta disidratata" : "60 g frutta disidratata"],
+          ["m-c60-gel", quick ? "1 gel di maltodestrine 20-30 ml" : "2 gel di maltodestrine 20-30 ml"],
+          ["m-c60-patate", quick ? "150 g purea di patate" : "300 g purea di patate"]
+        ]
+      : [
+          quick
+            ? ["p-c60-pavesini", "2 pacchetti Pavesini"]
+            : ["p-c90-pavesini", "3 pacchetti Pavesini"],
+          quick
+            ? ["p-c60-gelee", "6-8 caramelle gelée"]
+            : ["p-c90-gelee", "9-12 caramelle gelée"],
+          quick
+            ? ["p-c60-polpa", "2 polpe di frutta 100 g"]
+            : ["p-c90-polpa", "3 polpe di frutta 100 g"],
+          quick
+            ? ["p-c60-succo", "2 succhi di frutta 200 ml"]
+            : ["p-c90-succo", "3 succhi di frutta 200 ml"],
+          quick
+            ? ["p-c60-disidratata", "60 g frutta disidratata"]
+            : ["p-c90-disidratata", "90 g frutta disidratata"],
+          quick
+            ? ["p-c60-gel", "2 gel di maltodestrine 20-30 ml"]
+            : ["p-c90-gel", "3 gel di maltodestrine 20-30 ml"],
+          quick
+            ? ["p-c60-patate", "300 g purea di patate"]
+            : ["p-c90-patate", "450 g purea di patate"]
+        ];
+    const secondOptions = w === "m"
+      ? (quick
+          ? [["m-s05-polvere", "15 g proteine in polvere"], ["m-s05-bianco", "125 g yogurt bianco"], ["m-s05-greco", "85 g yogurt greco"]]
+          : [["m-s1-polvere", "30 g proteine in polvere"], ["m-s1-bianco", "250 g yogurt bianco"], ["m-s1-greco", "170 g yogurt greco"]])
+      : (quick
+          ? [["p-s1-polvere", "30 g proteine in polvere"], ["p-s1-bianco", "250 g yogurt bianco"], ["p-s1-greco", "170 g yogurt greco"]]
+          : [["p-s15-polvere", "45 g proteine in polvere"], ["p-s15-bianco", "375 g yogurt bianco"], ["p-s15-greco", "255 g yogurt greco"]]);
+
+    const cerealSelect = `<div class="extra-choice">
+      <label for="cf-cereal">${quick ? "Cereali restanti" : "Gruppo cereali"} ${w === "m" ? (quick ? "30 g" : "60 g") : (quick ? "60 g" : "90 g")}</label>
+      <select id="cf-cereal" data-a="pickcf" data-k="cfCereal">
+        <option value="">— scegli —</option>
+        ${cerealOptions.map(([id, name]) =>
+          `<option value="${esc(id)}" ${d.cfCereal === id ? "selected" : ""}>${esc(name)}</option>`
+        ).join("")}
+      </select>
+    </div>`;
+
+    const secondSelect = `<div class="extra-choice">
+      <label for="cf-second">${quick ? "Secondo restante" : "Secondo"} ${w === "m" ? (quick ? "½ porzione" : "1 porzione") : (quick ? "1 porzione" : "1,5 porzioni")}</label>
+      <select id="cf-second" data-a="pickcf" data-k="cfSecond">
+        <option value="">— scegli —</option>
+        ${secondOptions.map(([id, name]) =>
+          `<option value="${esc(id)}" ${d.cfSecond === id ? "selected" : ""}>${esc(name)}</option>`
+        ).join("")}
+      </select>
+    </div>`;
+
     h += `<div class="training-extra">
       <b>Extra per allenamento</b>
-      <select data-a="pickcf">
-        ${pl.cf.map(op => `<option value="${esc(op.id)}" ${op.id === cur ? "selected" : ""}>${esc(lab(op))}</option>`).join("")}
-      </select>
       <small>${w === "m"
-        ? "Martina: frutta fresca 150-200 g · cereali 60 g · frutta secca 10 g · 1 porzione di secondo."
-        : "Francesco: frutta fresca 150-200 g · cereali 90 g · frutta secca 15 g · 1,5 porzioni di secondo."
-      }<br>
-      30 g cereali ≈ 1 pacchetto Pavesini, 3-4 caramelle gelée, 1 polpa di frutta 100 g, 1 succo 200 ml, 30 g frutta disidratata, 1 gel 20-30 ml o 150 g purea di patate.<br>
-      1 porzione di secondo ≈ 30 g proteine in polvere, 250 g yogurt bianco o 170 g yogurt greco.<br>
-      Opzione rapida: 30 g cereali + ½ porzione di secondo + 10 g frutta secca ≈ 1 barretta proteica da 60 g.</small>
+        ? "Fabbisogno: frutta fresca 150-200 g · cereali 60 g · frutta secca 10 g · 1 porzione di secondo."
+        : "Fabbisogno: frutta fresca 150-200 g · cereali 90 g · frutta secca 15 g · 1,5 porzioni di secondo."
+      }</small>
+      <div class="extra-choice">
+        <label>Frutta fresca</label>
+        <select data-a="pickcf" data-k="cfFruit" ${d.cfFruit ? "" : "required"}>
+          <option value="frutta-fresca" ${d.cfFruit !== "none" ? "selected" : ""}>Frutta fresca 150-200 g</option>
+        </select>
+      </div>
+      ${cerealSelect}
+      <div class="extra-choice">
+        <label>Frutta secca</label>
+        <select data-a="pickcf" data-k="cfNuts">
+          <option value="${quick ? "frutta-secca-" + (w === "m" ? "10-inclusa" : "5") : (w === "m" ? "frutta-secca-10" : "frutta-secca-15")}">
+            ${quick
+              ? (w === "m" ? "Inclusa nella barretta: 10 g" : "Frutta secca restante 5 g")
+              : (w === "m" ? "Frutta secca 10 g" : "Frutta secca 15 g")}
+          </option>
+        </select>
+      </div>
+      ${secondSelect}
+      <label class="tile ${quick ? "sel" : ""}" style="margin-top:8px">
+        <input type="checkbox" data-a="cfquick" ${quick ? "checked" : ""}>
+        <span>Barretta proteica da 60 g come opzione rapida</span>
+      </label>
+      ${quick ? `<small>La barretta sostituisce 30 g cereali, 10 g frutta secca e ½ porzione di secondo.</small>` : ""}
     </div>`;
   }
 
@@ -1156,8 +1244,32 @@ function shopCalc() {
         }
       }
       if (d.cfOn || d.cyc) {
-        const c = byId(pl.cf, d.cf || (pl.cf[0] && pl.cf[0].id));
-        if (c) c.i.forEach(add);
+        add(["Frutta fresca", 175, "g"]);
+
+        const quick = !!d.cfQuick;
+        if (quick) {
+          add(["Barretta proteica", 1, "pz"]);
+          add(["Cereali", w === "m" ? 30 : 60, "g"]);
+          if (w === "p") add(["Frutta secca", 5, "g"]);
+        } else {
+          add(["Cereali", w === "m" ? 60 : 90, "g"]);
+          add(["Frutta secca", w === "m" ? 10 : 15, "g"]);
+        }
+
+        const secondId = d.cfSecond || "";
+        if (secondId.includes("bianco")) {
+          const q = w === "m" ? (quick ? 125 : 250) : (quick ? 250 : 375);
+          add(["Yogurt bianco", q, "g"]);
+        } else if (secondId.includes("greco")) {
+          const q = w === "m" ? (quick ? 85 : 170) : (quick ? 170 : 255);
+          add(["Yogurt greco", q, "g"]);
+        } else if (secondId.includes("polvere")) {
+          const q = w === "m" ? (quick ? 15 : 30) : (quick ? 30 : 45);
+          add(["Proteine in polvere", q, "g"]);
+        } else {
+          const q = w === "m" ? (quick ? 0.5 : 1) : (quick ? 1 : 1.5);
+          add(["Secondo a scelta", q, "porz."]);
+        }
       }
       if (pl.run) {
         for (let r = 0; r < (d.run || 0); r++) add(pl.run[r % 4]);
@@ -1441,14 +1553,48 @@ document.addEventListener("change", e => {
   else if (a === "cf") {
     const d = dd(w, S.day);
     d.cfOn = t.checked;
-    if (t.checked && !d.cf) d.cf = getPlan(w).cf[0]?.id || "";
-    if (!t.checked && !d.cyc) delete d.cf;
+    if (t.checked) {
+      d.cfFruit = d.cfFruit || "frutta-fresca";
+      d.cfCereal = d.cfCereal || (w === "m" ? "m-c60-pavesini" : "p-c90-pavesini");
+      d.cfSecond = d.cfSecond || (w === "m" ? "m-s1-polvere" : "p-s15-polvere");
+    }
+    if (!t.checked && !d.cyc) {
+      delete d.cf;
+      delete d.cfFruit;
+      delete d.cfCereal;
+      delete d.cfNuts;
+      delete d.cfSecond;
+      delete d.cfQuick;
+    }
   }
   else if (a === "cyc") {
     const d = dd(w, S.day);
     d.cyc = t.checked;
-    if (t.checked && !d.cf) d.cf = getPlan(w).cf[0]?.id || "";
-    if (!t.checked && !d.cfOn) delete d.cf;
+    if (t.checked) {
+      d.cfFruit = d.cfFruit || "frutta-fresca";
+      d.cfCereal = d.cfCereal || (w === "m" ? "m-c60-pavesini" : "p-c90-pavesini");
+      d.cfSecond = d.cfSecond || (w === "m" ? "m-s1-polvere" : "p-s15-polvere");
+    }
+    if (!t.checked && !d.cfOn) {
+      delete d.cf;
+      delete d.cfFruit;
+      delete d.cfCereal;
+      delete d.cfNuts;
+      delete d.cfSecond;
+      delete d.cfQuick;
+    }
+  }
+  else if (a === "cfquick") {
+    const d = dd(w, S.day);
+    d.cfQuick = t.checked;
+    if (t.checked) {
+      d.cfCereal = w === "m" ? "m-c60-pavesini" : "p-c60-pavesini";
+      d.cfSecond = w === "m" ? "m-s05-polvere" : "p-s1-polvere";
+    } else {
+      d.cfCereal = w === "m" ? "m-c60-pavesini" : "p-c90-pavesini";
+      d.cfSecond = w === "m" ? "m-s1-polvere" : "p-s15-polvere";
+    }
+    delete d.cfNuts;
   }
   else if (a === "x") {
     const d = dd(w, S.day);
@@ -1456,7 +1602,13 @@ document.addEventListener("change", e => {
     else delete d[t.dataset.k];
   }
   else if (a === "pickcf") {
-    dd(w, S.day).cf = t.value;
+    const d = dd(w, S.day);
+    if (t.dataset.k) {
+      if (t.value) d[t.dataset.k] = t.value;
+      else delete d[t.dataset.k];
+    } else {
+      d.cf = t.value;
+    }
   }
   else if (a === "swap" && t.value !== "") {
     const j = +t.value;
