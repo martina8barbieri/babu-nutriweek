@@ -1648,18 +1648,17 @@ function menuView() {
     const cur = d[m];
     const op = cur && byId(pl.meals[m], cur);
     const description = op ? "Pasto pianificato" : `Scegli ${nm.toLowerCase()}`;
-    const dinnerGuidance = m === "cen" && (!op || op.k !== "pf")
+    const mealGuidance = (m === "pra" || m === "cen") && (!op || op.k !== "pf")
       ? `Verdure ½ piatto · olio ${pl.oil || 15} g`
       : "";
     meal += `<details class="card meal-card m-${m}" ${isMobileView ? "" : "open"}>
       <summary class="meal-summary">
         <span class="ic">${IC[m]}</span>
-        <span class="meal-copy"><small>${nm}</small><b>${esc(description)}</b>${dinnerGuidance ? `<small class="meal-guidance">${dinnerGuidance}</small>` : ""}</span>
+        <span class="meal-copy"><small>${nm}</small><b>${esc(description)}</b>${mealGuidance ? `<small class="meal-guidance">${mealGuidance}</small>` : ""}</span>
         <span class="meal-chevron" aria-hidden="true">⌄</span>
       </summary>
       <div class="meal-content">
         ${sel(pl.meals[m], cur, pl, cnt, m)}
-        ${op && m === "pra" && op.k !== "pf" ? `<div class="det">Verdure ½ piatto · olio ${pl.oil || 15} g</div>` : ""}
       </div>`;
     meal += `</details>`;
     if (m === "cen" && cur && d.pra === cur) {
