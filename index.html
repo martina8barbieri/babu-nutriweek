@@ -387,6 +387,22 @@
     }
     .act.tr { background: var(--t1); border-color: var(--warn); }
     .act.ex { background: var(--t3); border-color: var(--mut); }
+    .act.ex input[type=text],
+    .act.ex input[type=number],
+    .act.ex select {
+      background-color: var(--card);
+    }
+    .act.ex .btn {
+      background: #f2d58c;
+      color: #4b443b;
+      border: 2px solid #d4af47;
+      box-shadow: 0 3px 0 #b9952f;
+      font-weight: 700;
+    }
+    .act.ex .btn:active {
+      transform: translateY(2px);
+      box-shadow: none;
+    }
     .zone-heading { margin-bottom: 9px; }
     .zone-title { font-size: 1.22rem; line-height: 1.25; font-weight: 700; }
     .zone-options { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; }
@@ -1048,10 +1064,12 @@ function menuView() {
     <div class="grid" style="margin-top:8px">
       <input id="exn" type="text" placeholder="Cosa aggiungi?" value="${esc(dr.n || "")}">
       <select id="exm">
+        <option value="" ${dr.m ? "" : "selected"}>— momento —</option>
         ${["Colazione", "Spuntino", "Pranzo", "Merenda", "Cena"].map(x => `<option ${dr.m === x ? "selected" : ""}>${x}</option>`).join("")}
       </select>
       <input id="exq" type="number" min="0" step="any" placeholder="Quantità" value="${esc(dr.q || "")}">
       <select id="exu">
+        <option value="" ${dr.u ? "" : "selected"}>— unità —</option>
         ${["g", "ml", "pz", "porz."].map(x => `<option ${dr.u === x ? "selected" : ""}>${x}</option>`).join("")}
       </select>
     </div>
@@ -1116,7 +1134,6 @@ function shopCalc() {
       }
       if (d.ci) add(["Cioccolato fondente", 10, "g"]);
       if (d.dol) add(["Dolcino", 50, "g"]);
-      (d.ex || []).forEach(x => add([x.n, Number(x.q) || 1, x.u || "pz"]));
     }
   }
   return { out, days };
