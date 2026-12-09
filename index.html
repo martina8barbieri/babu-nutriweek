@@ -700,10 +700,12 @@
     .menu-toolbar .pill.profile-p:not(.on) { background: rgba(168,181,158,.22); color: #46513f; }
     .menu-toolbar .days { display: block; margin: 0; padding: 12px; border-radius: 17px; background: var(--design-green); }
     .days-period { display: flex; align-items: center; gap: 8px; margin: 0 0 9px; color: #fff; font-size: .82rem; font-weight: 700; }
-    .week-navigation { display: flex; align-items: center; gap: 8px; }
-    .week-navigation .btn { min-width: 34px; height: 34px; padding: 4px 8px; border: 1px solid rgba(255,255,255,.22); border-radius: 9px; background: rgba(255,255,255,.10); color: #fff; box-shadow: none; }
-    .week-navigation .week-period { flex: 1; text-align: center; }
-    .days-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+    .week-navigation { display: flex; align-items: center; justify-content: center; width: 100%; }
+    .week-period { flex: 1; text-align: center; }
+    .week-period span { opacity: .78; }
+    .days-grid { display: grid; grid-template-columns: 28px repeat(7, minmax(0, 1fr)) 28px; align-items: center; gap: 6px; }
+    .week-edge { display: grid; min-width: 28px; height: 34px; place-items: center; padding: 0; border: 0; border-radius: 999px; background: transparent; color: rgba(255,255,255,.58); box-shadow: none; font-size: 1.35rem; line-height: 1; cursor: pointer; }
+    .week-edge:hover { background: rgba(255,255,255,.08); color: #fff; }
     .menu-toolbar .day { aspect-ratio: auto; min-height: 54px; border-radius: 11px; background: transparent; color: #fff; box-shadow: none; }
     .menu-toolbar .day small { color: rgba(255,255,255,.74); opacity: 1; }
     .menu-toolbar .day.on { background: var(--design-lime) !important; color: var(--design-ink) !important; box-shadow: none; }
@@ -888,7 +890,8 @@
       .menu-toolbar .pill.on { background: var(--design-green) !important; color: #fff !important; }
       .menu-toolbar .days { padding: 11px 9px 9px; border-radius: 15px; }
       .days-period { margin-bottom: 8px; font-size: .78rem; }
-      .days-grid { gap: 4px; }
+      .days-grid { grid-template-columns: 24px repeat(7, minmax(0, 1fr)) 24px; gap: 2px; }
+      .week-edge { min-width: 24px; height: 32px; font-size: 1.15rem; }
       .menu-toolbar .day { min-height: 43px; padding: 3px 0; border-radius: 9px; background: rgba(255,255,255,.09); }
       .menu-toolbar .day small { font-size: .61rem; }
       .menu-toolbar .day b { font-size: .86rem; }
@@ -1745,16 +1748,18 @@ function menuView() {
   h += `<div class="days">
     <div class="days-period">
       <div class="week-navigation">
-        <button type="button" class="btn" data-a="weekprev" aria-label="Settimana precedente">‹</button>
         <span class="week-period"><span aria-hidden="true">▦</span> ${esc(periodLabel)}</span>
-        <button type="button" class="btn" data-a="weeknext" aria-label="Settimana successiva">›</button>
       </div>
     </div>
-    <div class="days-grid">${SH.map((n, i) => {
+    <div class="days-grid">
+      <button type="button" class="week-edge" data-a="weekprev" aria-label="Settimana precedente">‹</button>
+      ${SH.map((n, i) => {
       return `<button type="button" class="day ${S.day === i ? "on" : ""}" data-a="day" data-v="${i}">
         <small>${n}</small><b>${dateOf(i).getDate()}</b>
       </button>`;
-    }).join("")}</div>
+    }).join("")}
+      <button type="button" class="week-edge" data-a="weeknext" aria-label="Settimana successiva">›</button>
+    </div>
   </div>`;
 
   const d = dd(w, S.day);
