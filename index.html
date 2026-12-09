@@ -208,15 +208,92 @@
       font-size: .82rem;
       font-weight: 500;
     }
-    .login {
-      max-width: 420px;
-      margin: 12vh auto 0;
+    .login-shell {
+      min-height: calc(100svh - 36px - env(safe-area-inset-top, 0px));
+      display: grid;
+      place-items: center;
+      padding: 12px 0;
     }
-    .login h2 { margin: 0 0 8px; }
-    .login form { display: grid; gap: 12px; margin-top: 18px; }
-    .login label { display: grid; gap: 5px; font-size: .9rem; }
-    .login .btn { padding: 10px 16px; }
-    .login .error { color: #a94f45; font-size: .9rem; }
+    .login {
+      width: min(100%, 410px);
+      margin: 0 auto;
+      padding: 30px clamp(22px, 7vw, 36px) 25px;
+      border: 1px solid var(--line);
+      border-radius: 32px;
+      text-align: center;
+      box-shadow: 0 22px 55px -32px var(--sh);
+    }
+    .login-brand {
+      display: grid;
+      place-items: center;
+      width: 76px;
+      height: 76px;
+      margin: 0 auto 15px;
+      border-radius: 28px;
+      background: var(--t2);
+      color: var(--fg);
+    }
+    .login-brand .mascot { width: 52px; height: 52px; }
+    .login-kicker {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      margin: 0 0 9px;
+      color: var(--mut);
+      font-size: .72rem;
+      font-weight: 700;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+    }
+    .login h1 { font-size: 1.65rem; }
+    .login h2 {
+      margin: 7px 0 5px;
+      font-size: 1.08rem;
+      font-weight: 500;
+    }
+    .login-intro { max-width: 290px; margin: 0 auto; color: var(--mut); font-size: .88rem; }
+    .login form { display: grid; gap: 14px; margin-top: 25px; text-align: left; }
+    .login label { display: grid; gap: 6px; font-size: .82rem; font-weight: 700; }
+    .login input {
+      min-height: 50px;
+      border: 2px solid var(--line);
+      border-radius: 16px;
+      background: var(--bg);
+      padding: 11px 14px;
+    }
+    .login input::placeholder { color: var(--mut); opacity: .8; }
+    .login input:focus { border-color: var(--acc); outline: 2px solid var(--acc); outline-offset: 2px; }
+    .login .btn {
+      min-height: 50px;
+      margin-top: 3px;
+      border-radius: 16px;
+      background: var(--acc);
+      color: var(--onacc);
+      font-size: .95rem;
+      font-weight: 700;
+      box-shadow: 0 4px 0 color-mix(in srgb, var(--acc), var(--fg) 14%);
+      transition: transform .15s, box-shadow .15s;
+    }
+    .login .btn:hover { transform: translateY(-1px); }
+    .login .btn:active { transform: translateY(2px); box-shadow: none; }
+    .login .error {
+      margin: 16px 0 0;
+      padding: 10px 12px;
+      border-radius: 14px;
+      background: var(--t1);
+      color: #8e4037;
+      font-size: .85rem;
+      text-align: left;
+    }
+    .login-note {
+      margin: 17px 0 0;
+      color: var(--mut);
+      font-size: .76rem;
+    }
+    .login-note span { margin-right: 4px; }
+    @media (max-width: 380px) {
+      .login { padding: 24px 20px 21px; border-radius: 27px; }
+    }
     .logout { margin-left: auto; flex: none; }
     .btn.danger {
       background: #a94f45;
@@ -1009,24 +1086,39 @@ function render() {
   const app = document.getElementById("app");
   if (!S.authenticated) {
     app.innerHTML = `
-      <section class="card login">
-        <h1>Babu NutriWeek</h1>
-        <h2>Accesso condiviso</h2>
-        <div class="det">Inserisci le credenziali condivise per visualizzare e aggiornare i dati su tutti i dispositivi.</div>
-        ${S.authLoading ? `<p class="det">Verifica dell’accesso…</p>` : `
+      <main class="login-shell">
+        <section class="card login" aria-labelledby="login-title">
+          <div class="login-brand" aria-hidden="true">
+            <svg class="mascot" viewBox="0 0 64 64">
+              <path d="M32 6c5 0 8 3 12 10l10 28c3 8-2 14-10 14H20c-8 0-13-6-10-14L20 16c4-7 7-10 12-10z" style="fill:var(--card)" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"/>
+              <rect x="22" y="42" width="20" height="12" rx="4" fill="currentColor" opacity=".8"/>
+              <circle cx="25" cy="31" r="2" fill="currentColor"/>
+              <circle cx="39" cy="31" r="2" fill="currentColor"/>
+              <ellipse cx="20.5" cy="35" rx="3.2" ry="2" fill="#e9a9a0"/>
+              <ellipse cx="43.5" cy="35" rx="3.2" ry="2" fill="#e9a9a0"/>
+              <path d="M29 34q3 3 6 0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+            </svg>
+          </div>
+          <p class="login-kicker">✿ Il vostro spazio privato</p>
+          <h1>Babu NutriWeek</h1>
+          <h2 id="login-title">Bentornati a tavola</h2>
+          <p class="login-intro">Accedi al vostro menù settimanale e ritrova tutto sincronizzato.</p>
+          ${S.authLoading ? `<p class="det" role="status">Un momento, stiamo verificando l’accesso…</p>` : `
           ${S.authError ? `<p class="error" role="alert">${esc(S.authError)}</p>` : ""}
           <form id="login-form">
-            <label>Email condivisa
-              <input name="email" type="email" autocomplete="username" required>
+            <label>Username
+              <input name="username" type="email" autocomplete="username" placeholder="Email del tuo account Supabase" required>
             </label>
             <label>Password
-              <input name="password" type="password" autocomplete="current-password" required>
+              <input name="password" type="password" autocomplete="current-password" placeholder="La tua password" required>
             </label>
-            <button type="submit" class="btn">Accedi</button>
+            <button type="submit" class="btn">Entra nella tua settimana <span aria-hidden="true">→</span></button>
           </form>
           ${S.hasSession ? `<button type="button" class="btn logout" data-a="logout">Esci</button>` : ""}
-        `}
-      </section>
+          <p class="login-note"><span aria-hidden="true">🔒</span>Accesso riservato ai vostri account</p>
+          `}
+        </section>
+      </main>
     `;
     return;
   }
@@ -1167,7 +1259,7 @@ document.addEventListener("submit", async e => {
   if (!supabaseClient || S.authLoading) return;
 
   const form = new FormData(e.target);
-  const email = String(form.get("email") || "").trim();
+  const email = String(form.get("username") || "").trim();
   const password = String(form.get("password") || "");
   S.authLoading = true;
   S.authError = "";

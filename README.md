@@ -9,7 +9,8 @@ account autorizzati da usare sui vostri dispositivi.
 1. In Supabase, abilitate l'accesso Email e disabilitate le registrazioni
    pubbliche (Authentication → Providers / Sign In).
 2. Da Authentication → Users, create i due account e annotate entrambi gli
-   UUID. Ogni persona accederà dall'app con la propria email e password.
+   UUID. Nel login dell'app, il campo “Username” corrisponde all'email del
+   rispettivo account Supabase; ognuno usa la propria password.
 3. Nel SQL Editor, create prima la tabella usata dall'app:
 
 ```sql
