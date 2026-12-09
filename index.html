@@ -64,10 +64,10 @@
         --over-bg: #ef3aa3;
         --over-fg: #fff5fb;
       }
-      .pill.profile-m { background: #5a403a; color: #f6ddd7; }
-      .pill.profile-p { background: #354c57; color: #dcebf1; }
-      .pill.profile-m.on { background: #a66b61 !important; color: #fffaf7 !important; }
-      .pill.profile-p.on { background: #5f8fa3 !important; color: #fff !important; }
+      .pill.profile-m { background: rgba(138, 107, 255, .24); color: #ddd5ff; border-color: rgba(138, 107, 255, .58); }
+      .pill.profile-p { background: rgba(168, 181, 158, .24); color: #e1e6dc; border-color: rgba(168, 181, 158, .58); }
+      .pill.profile-m.on { background: rgba(138, 107, 255, .78) !important; color: #fff !important; }
+      .pill.profile-p.on { background: rgba(168, 181, 158, .82) !important; color: #263020 !important; }
       .act.training { background: rgba(112, 161, 178, .18); border-color: rgba(145, 189, 208, .58); }
       .act.training .tile.sel,
       .training-extra .tile.sel {
@@ -136,22 +136,24 @@
       box-shadow: 0 2px 0 var(--line);
     }
     .pill.profile-m {
-      background: #f3d9d3;
-      color: #6d4038;
+      background: rgba(138, 107, 255, .24);
+      color: #3f2f80;
+      border: 1px solid rgba(138, 107, 255, .48);
     }
     .pill.profile-p {
-      background: #d9e3e9;
-      color: #365260;
+      background: rgba(168, 181, 158, .38);
+      color: #3f4938;
+      border: 1px solid rgba(128, 145, 117, .58);
     }
     .pill.profile-m.on {
-      background: #cf8174 !important;
-      color: #fffaf7 !important;
-      box-shadow: 0 3px 0 #95584e;
+      background: rgba(138, 107, 255, .82) !important;
+      color: #fff !important;
+      box-shadow: 0 3px 0 #6244c7;
     }
     .pill.profile-p.on {
-      background: #6d96aa !important;
-      color: #fff !important;
-      box-shadow: 0 3px 0 #466d7d;
+      background: rgba(168, 181, 158, .92) !important;
+      color: #2f3829 !important;
+      box-shadow: 0 3px 0 #778266;
     }
     .day {
       width: 100%;
@@ -423,8 +425,27 @@
       margin: 12px 0;
     }
     .act.training {
-      background: rgba(120, 169, 185, .18);
-      border-color: rgba(78, 131, 152, .68);
+      background: rgba(119, 176, 199, .20);
+      border-color: rgba(78, 139, 163, .72);
+    }
+    .act.training .km {
+      margin: 10px 0 0;
+      padding: 8px 10px;
+      border-radius: 16px;
+      background: rgba(145, 189, 208, .24);
+    }
+    .act.training .km .btn,
+    .act.training select,
+    .training-extra select {
+      background-color: rgba(145, 189, 208, .38);
+      border-color: #78a9b9;
+      color: var(--fg);
+    }
+    .act.training .km .btn {
+      border: 1px solid #78a9b9;
+      box-shadow: 0 2px 0 #4d8398;
+      color: #17333e;
+      font-weight: 700;
     }
     .act.training .tile.sel,
     .training-extra .tile.sel {
@@ -504,6 +525,14 @@
       border: 1px solid #4d8398;
       color: #17333e;
       font-weight: 700;
+      touch-action: manipulation;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .cereal-stepper .btn:disabled {
+      opacity: .42;
+      box-shadow: none;
+      cursor: not-allowed;
     }
     .cereal-total {
       margin-top: 7px;
@@ -1158,9 +1187,9 @@ function menuView() {
           return `<div class="cereal-line">
             <span><b>${esc(name)}</b><br><small>${esc(measure)} = 30 g</small></span>
             <div class="cereal-stepper">
-              <button type="button" class="btn" data-a="cfcm" data-k="${id}" ${n === 0 ? "disabled" : ""}>−</button>
+              <button type="button" class="btn" data-a="cfcm" data-k="${esc(id)}" ${n === 0 ? "disabled" : ""} aria-label="Riduci ${esc(name)}">−</button>
               <b>${n}</b>
-              <button type="button" class="btn" data-a="cfcp" data-k="${id}">+</button>
+              <button type="button" class="btn" data-a="cfcp" data-k="${esc(id)}" ${n >= 10 ? "disabled" : ""} aria-label="Aumenta ${esc(name)}">+</button>
             </div>
           </div>`;
         }).join("")}
@@ -1686,7 +1715,7 @@ document.addEventListener("change", e => {
     d.cfCereals = d.cfCereals || {};
     const id = b.dataset.k;
     const n = d.cfCereals[id] || 0;
-    d.cfCereals[id] = Math.max(0, n + (a === "cfcp" ? 1 : -1));
+    d.cfCereals[id] = Math.max(0, Math.min(10, n + (a === "cfcp" ? 1 : -1)));
     if (d.cfCereals[id] === 0) delete d.cfCereals[id];
   }
   else if (a === "x") {
