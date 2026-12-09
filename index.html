@@ -884,10 +884,10 @@ function menuView() {
     <span class="chip leg">${L >= 4 ? "✿" : "♡"} Legumi ${L} (min. 4)</span>
     ${[["ci", "🍫 Cioccolato 10 g"], ["dol", "🍰 Dolcino"]]
       .filter(([k]) => (pl.xmax || {})[k])
-      .map(([k, n]) => `<span class="chip x ${(cnt[k] || 0) >= pl.xmax[k] ? "full" : ""}">${(cnt[k] || 0) >= pl.xmax[k] ? "PIENO · " : ""}${n} ${cnt[k] || 0}/${pl.xmax[k]}</span>`)
+      .map(([k, n]) => `<span class="chip x ${(cnt[k] || 0) >= pl.xmax[k] ? "full" : ""}">${n} ${cnt[k] || 0}/${pl.xmax[k]}</span>`)
       .join("")}
     ${Object.entries(pl.kmax).map(([k, m]) =>
-      `<span class="chip ${(cnt[k] || 0) >= m ? "full" : ""}">${(cnt[k] || 0) >= m ? "PIENO · " : ""}${LBL[k] || k} ${cnt[k] || 0}/${m}</span>`
+      `<span class="chip ${(cnt[k] || 0) >= m ? "full" : ""}">${LBL[k] || k} ${cnt[k] || 0}/${m}</span>`
     ).join("")}
   </div>`;
 
