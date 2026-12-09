@@ -68,7 +68,6 @@
       .pill.profile-p { background: rgba(168, 181, 158, .18); color: #cbd3c4; border-color: rgba(168, 181, 158, .42); }
       .pill.profile-m.on { background: rgba(138, 107, 255, .78) !important; color: #fff !important; }
       .pill.profile-p.on { background: rgba(168, 181, 158, .82) !important; color: #fff !important; }
-      .swap { background: #45494c; }
     }
 
     html {
@@ -579,25 +578,6 @@
     .zone-options { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; }
     .act.ex input[type=text], .act.ex input[type=number] { padding: 9px 12px; }
 
-    .swap {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      min-width: 0;
-      margin: 16px 0;
-      padding: 8px 8px 8px 16px;
-      background: #dfe1e3;
-      border-radius: 999px;
-    }
-    .swap span { min-width: 0; font-weight: 500; }
-    .swap select {
-      flex: 1;
-      min-width: 0;
-      border-radius: 999px;
-      padding: 8px 34px 8px 14px;
-      background-color: var(--card);
-    }
-
     .nav {
       position: fixed;
       left: 0;
@@ -644,8 +624,6 @@
       .km { gap: 7px; }
       .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
       .grid > * { min-width: 0; }
-      .swap { align-items: stretch; flex-direction: column; padding: 12px; border-radius: 18px; gap: 6px; }
-      .swap select { width: 100%; }
       .nav { gap: 8px; }
       .nav button { flex: 1; max-width: 180px; padding: 11px 16px; }
     }
@@ -762,6 +740,7 @@
     .meal-copy { display: grid; min-width: 0; flex: 1; line-height: 1.2; }
     .meal-copy small { color: var(--design-muted); font-size: .7rem; font-weight: 700; }
     .meal-copy b { overflow: hidden; color: var(--design-ink); font-size: .88rem; text-overflow: ellipsis; white-space: nowrap; }
+    .meal-copy .meal-guidance { color: var(--design-muted); font-size: .68rem; font-weight: 500; }
     .meal-chevron { flex: none; color: var(--design-muted); transition: transform .18s ease; }
     .meal-card[open] .meal-chevron, .day-extra[open] .extra-summary > span { transform: rotate(180deg); }
     .meal-content { display: grid; gap: 8px; padding-top: 12px; }
@@ -773,10 +752,7 @@
     .meal-card.m-mer .ic { background: #f8e6db; }
     .meal-card.m-cen .ic { background: #e8eee8; }
     .mobile-day-heading { display: none; }
-    .menu-actions { display: flex; align-items: center; gap: 8px; }
-    .menu-actions .swap { flex: 1; min-height: 42px; margin: 0; padding: 4px 6px 4px 10px; border: 1px solid var(--design-line); border-radius: 12px; background: transparent; }
-    .menu-actions .swap span, .menu-actions .swap select { font-size: .75rem; }
-    .menu-actions .swap select { padding: 6px 26px 6px 8px; border: 0; background: transparent; }
+    .menu-actions { display: flex; justify-content: flex-end; margin: 0 0 12px; }
     .clear-day { flex: none; padding: 9px 10px; background: transparent; color: var(--design-muted); box-shadow: none; border: 1px solid var(--design-line); font-size: .75rem; }
     .meal-column .act.ex { background: var(--design-card); }
     .meal-column .act.day-extra {
@@ -785,6 +761,7 @@
       border: 1px solid var(--design-line);
       border-radius: 15px;
       background: var(--design-card);
+      color-scheme: light;
     }
     .extra-summary { display: flex; align-items: center; justify-content: space-between; cursor: pointer; list-style: none; }
     .extra-summary b { color: var(--design-ink); }
@@ -797,12 +774,20 @@
       color: var(--design-ink);
       box-shadow: none;
     }
+    .meal-column .day-extra input,
+    .meal-column .day-extra select {
+      border: 1px solid var(--design-line);
+      border-radius: 10px;
+      background-color: var(--design-card) !important;
+      color: var(--design-ink) !important;
+    }
+    .meal-column .day-extra .row { border-bottom-color: var(--design-line); color: var(--design-ink); }
+    .meal-column .day-extra .row .q { color: var(--design-muted); }
     .snack-list { display: grid; gap: 8px; }
     .snack-row { display: flex; align-items: center; gap: 8px; min-height: 28px; color: var(--design-ink); font-size: .82rem; }
     .snack-row span { flex: 1; }
     .snack-row b { color: var(--design-muted); font-size: .78rem; }
     .reset-week { text-align: left !important; }
-    .meal-column .swap { margin: 0 0 12px; }
     .meal-column > div[style*="text-align:center"] { margin-top: 10px !important; }
     .shop-view { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(280px, .9fr); align-items: start; gap: 16px; }
     .shop-view > .card { margin: 0; padding: 18px; border: 1px solid var(--design-line); border-radius: 17px; background: var(--design-card); box-shadow: var(--design-shadow); }
@@ -890,25 +875,22 @@
       .mobile-day-heading { display: block; order: -0; margin: 0 0 8px; }
       .mobile-day-heading h2 { margin: 0; color: var(--design-ink); font: 400 1.48rem/1.1 "DM Serif Display", Georgia, serif; }
       .mobile-day-heading p { margin: 3px 0 0; color: var(--design-muted); font-size: .76rem; }
+      .menu-actions { width: 100%; }
       .meal-card { order: 0; width: 100%; margin: 0 0 7px !important; padding: 10px 11px !important; border-radius: 15px !important; box-shadow: none !important; }
       .meal-summary { gap: 9px; }
       .meal-card .ic { width: 28px; height: 28px; flex: none; }
       .meal-card .ic svg { width: 15px; height: 15px; }
       .meal-copy small { font-size: .65rem; }
       .meal-copy b { font-size: .8rem; }
+      .meal-copy .meal-guidance { font-size: .62rem; }
       .meal-content { padding-top: 10px; }
       .meal-content .det { font-size: .72rem; }
       .meal-warning { order: 0; }
-      .menu-actions { order: 1; width: 100%; margin: 8px 0 12px; }
-      .menu-actions .swap { min-width: 0; margin: 0; }
-      .menu-actions .swap span { display: block; flex: none; white-space: nowrap; font-size: .66rem; }
-      .menu-actions .swap select { flex: 1; font-size: .68rem; }
-      .clear-day { padding: 8px; font-size: .68rem; }
-      .meal-column .act.day-extra { order: 2; width: 100%; margin: 0 0 12px !important; padding: 12px 13px !important; border: 1px solid var(--design-line); border-radius: 14px; }
+      .meal-column .act.day-extra { order: 1; width: 100%; margin: 0 0 12px !important; padding: 12px 13px !important; border: 1px solid var(--design-line); border-radius: 14px; }
       .extra-summary b { font-size: .9rem; }
       .extra-content .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-      .training-column .act.training { order: 3; width: 100%; margin-bottom: 12px; padding: 14px; border: 1px solid var(--design-line); border-radius: 15px; background: var(--design-card); }
-      .snack-column .act.tr { order: 4; width: 100%; margin-bottom: 12px; padding: 14px; border: 1px solid var(--design-line); border-radius: 15px; background: var(--design-card); }
+      .training-column .act.training { order: 2; width: 100%; margin-bottom: 12px; padding: 14px; border: 1px solid var(--design-line); border-radius: 15px; background: var(--design-card); }
+      .snack-column .act.tr { order: 3; width: 100%; margin-bottom: 12px; padding: 14px; border: 1px solid var(--design-line); border-radius: 15px; background: var(--design-card); }
       .training-column .act.training .zone-heading { margin-bottom: 9px; }
       .zone-title { color: var(--design-ink); font-size: 1rem; }
       .training-column .act.training .zone-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
@@ -1643,15 +1625,18 @@ function menuView() {
     const cur = d[m];
     const op = cur && byId(pl.meals[m], cur);
     const description = op ? "Pasto pianificato" : `Scegli ${nm.toLowerCase()}`;
+    const dinnerGuidance = m === "cen" && (!op || op.k !== "pf")
+      ? `Verdure ½ piatto · olio ${pl.oil || 15} g`
+      : "";
     meal += `<details class="card meal-card m-${m}" ${isMobileView ? "" : "open"}>
       <summary class="meal-summary">
         <span class="ic">${IC[m]}</span>
-        <span class="meal-copy"><small>${nm}</small><b>${esc(description)}</b></span>
+        <span class="meal-copy"><small>${nm}</small><b>${esc(description)}</b>${dinnerGuidance ? `<small class="meal-guidance">${dinnerGuidance}</small>` : ""}</span>
         <span class="meal-chevron" aria-hidden="true">⌄</span>
       </summary>
       <div class="meal-content">
         ${sel(pl.meals[m], cur, pl, cnt, m)}
-        ${op && (m === "pra" || m === "cen") && op.k !== "pf" ? `<div class="det">Verdure ½ piatto · olio ${pl.oil || 15} g</div>` : ""}
+        ${op && m === "pra" && op.k !== "pf" ? `<div class="det">Verdure ½ piatto · olio ${pl.oil || 15} g</div>` : ""}
       </div>`;
     meal += `</details>`;
     if (m === "cen" && cur && d.pra === cur) {
@@ -1659,16 +1644,8 @@ function menuView() {
     }
   }
 
-  // Scambia giorno
   meal += `<div class="menu-actions">
-  <div class="swap">
-    <span>🔁 Scambia giorno</span>
-    <select data-a="swap">
-      <option value="">— scegli —</option>
-      ${FULL.map((n, i) => (i === S.day ? "" : `<option value="${i}">${n}</option>`)).join("")}
-    </select>
-  </div>
-  <button type="button" class="btn clear-day" data-a="clearday">🗑️ Svuota giorno</button>
+    <button type="button" class="btn clear-day" data-a="clearday">🗑️ Svuota giorno</button>
   </div>`;
 
   // Extra del giorno
@@ -1700,7 +1677,7 @@ function menuView() {
     </div>
   </details>`;
 
-  meal += `<div class="reset-week" style="text-align:center;margin-top:16px">
+  const resetWeek = `<div class="reset-week" style="text-align:center;margin-top:16px">
     <button type="button" class="btn danger" data-a="resetweek">🗑️ Svuota settimana (${w === "m" ? "Martina" : "Francesco"})</button>
   </div>`;
 
@@ -1708,7 +1685,7 @@ function menuView() {
     <aside class="snack-column">${snacks}</aside>
     <div class="meal-column">${meal}</div>
     <aside class="training-column">${training}</aside>
-  </div></div>`;
+  </div>${resetWeek}</div>`;
 }
 
 function shopCalc() {
@@ -2132,15 +2109,6 @@ document.addEventListener("change", e => {
     } else {
       d.cf = t.value;
     }
-  }
-  else if (a === "swap" && t.value !== "") {
-    const j = +t.value;
-    const m = S.menu[w].d;
-    const x = m[S.day];
-    m[S.day] = m[j];
-    m[j] = x;
-    if (!m[S.day]) delete m[S.day];
-    if (!m[j]) delete m[j];
   }
   else if (a === "sfrom" && t.value) {
     S.shop.from = t.value;
