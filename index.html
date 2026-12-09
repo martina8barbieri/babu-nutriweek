@@ -113,7 +113,6 @@
       box-shadow: 0 2px 0 var(--line);
     }
     .day {
-      position: relative;
       width: 100%;
       aspect-ratio: 1;
       border: 0;
@@ -126,26 +125,16 @@
       align-items: center;
       justify-content: center;
       gap: 3px;
-      padding: 3px 1px 8px;
+      padding: 3px 1px;
       line-height: 1;
     }
     .day small { font-size: clamp(.58rem, 2.5vw, .72rem); opacity: .8; }
     .day b { font-size: clamp(.88rem, 3.8vw, 1.05rem); }
-    .day::after {
-      position: absolute;
-      bottom: 4px;
-      font-size: .58rem;
-      line-height: 1;
-    }
-    .dot::after { content: "✿"; color: var(--acc); }
-    .day:not(.dot)::after { content: "·"; color: var(--mut); }
-
     .on {
       background: var(--acc) !important;
       color: var(--onacc) !important;
       font-weight: 700;
     }
-    .on::after { color: var(--onacc) !important; }
     .day.on { box-shadow: 0 3px 0 var(--onacc); }
 
     .chip {
@@ -902,9 +891,7 @@ function menuView() {
   // Barra giorni
   h += `<div class="days">
     ${SH.map((n, i) => {
-      const d = S.menu[w].d[i] || {};
-      const ok = MEALS.every(([m]) => d[m]);
-      return `<button type="button" class="day ${S.day === i ? "on" : ""} ${ok ? "dot" : ""}" data-a="day" data-v="${i}">
+      return `<button type="button" class="day ${S.day === i ? "on" : ""}" data-a="day" data-v="${i}">
         <small>${n}</small><b>${dateOf(i).getDate()}</b>
       </button>`;
     }).join("")}
