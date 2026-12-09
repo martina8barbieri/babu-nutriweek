@@ -22,6 +22,9 @@
       --line: #e6ddcd;
       --rose: #e9c9c2;
       --warn: #d9a198;
+      --full-bg: #b94b4b;
+      --full-fg: #fffaf7;
+      --full-line: #963838;
       --t1: #f2d9d2;
       --t2: #dfe8d6;
       --t3: #efe3c6;
@@ -43,6 +46,9 @@
         --line: #403a31;
         --rose: #4d3a36;
         --warn: #d9a198;
+        --full-bg: #a83f3f;
+        --full-fg: #fff5f3;
+        --full-line: #d36a6a;
         --t1: #4a3833;
         --t2: #37422f;
         --t3: #473f2b;
@@ -135,7 +141,13 @@
       background: var(--t2);
       transition: transform .15s;
     }
-    .chip.full { background: var(--warn); color: #3a2724; font-weight: 700; }
+    .chip.full {
+      background: var(--full-bg);
+      color: var(--full-fg);
+      border: 1px solid var(--full-line);
+      box-shadow: 0 2px 0 var(--full-line);
+      font-weight: 700;
+    }
     .chip.leg { background: var(--pink); color: var(--onpink); font-weight: 700; }
     .chip.x { background: var(--t1); }
 
@@ -191,7 +203,7 @@
     }
 
     .det { font-size: .84rem; color: var(--mut); margin-top: 8px; }
-    .warn { color: var(--warn); font-size: .84rem; margin-top: 6px; font-weight: 500; }
+    .warn { color: var(--full-bg); font-size: .84rem; margin-top: 6px; font-weight: 700; }
 
     input[type=checkbox] {
       accent-color: var(--acc);
@@ -872,10 +884,10 @@ function menuView() {
     <span class="chip leg">${L >= 4 ? "✿" : "♡"} Legumi ${L} (min. 4)</span>
     ${[["ci", "🍫 Cioccolato 10 g"], ["dol", "🍰 Dolcino"]]
       .filter(([k]) => (pl.xmax || {})[k])
-      .map(([k, n]) => `<span class="chip x ${(cnt[k] || 0) >= pl.xmax[k] ? "full" : ""}">${n} ${cnt[k] || 0}/${pl.xmax[k]}</span>`)
+      .map(([k, n]) => `<span class="chip x ${(cnt[k] || 0) >= pl.xmax[k] ? "full" : ""}">${(cnt[k] || 0) >= pl.xmax[k] ? "PIENO · " : ""}${n} ${cnt[k] || 0}/${pl.xmax[k]}</span>`)
       .join("")}
     ${Object.entries(pl.kmax).map(([k, m]) =>
-      `<span class="chip ${(cnt[k] || 0) >= m ? "full" : ""}">${LBL[k] || k} ${cnt[k] || 0}/${m}</span>`
+      `<span class="chip ${(cnt[k] || 0) >= m ? "full" : ""}">${(cnt[k] || 0) >= m ? "PIENO · " : ""}${LBL[k] || k} ${cnt[k] || 0}/${m}</span>`
     ).join("")}
   </div>`;
 
