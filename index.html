@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <title>Babu NutriWeek</title>
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#f3eee6">
+  <meta name="theme-color" content="#f6f5ee">
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
   <meta http-equiv="Pragma" content="no-cache">
   <meta http-equiv="Expires" content="0">
@@ -684,12 +684,12 @@
 
     :root {
       color-scheme: light;
-      --design-bg: #f4f4eb;
+      --design-bg: #f6f5ee;
       --design-card: #fffefa;
-      --design-ink: #153b31;
+      --design-ink: #21483d;
       --design-muted: #78877c;
-      --design-green: #153b31;
-      --design-lime: #d7f293;
+      --design-green: #17473b;
+      --design-lime: #e2f39b;
       --design-line: #e5e9dc;
       --design-shadow: 0 8px 26px rgba(27, 55, 42, .07);
     }
@@ -716,6 +716,7 @@
     .sidebar-footer button { color: var(--design-muted); }
     .main-panel { min-width: 0; padding: 25px clamp(20px, 3vw, 48px) 40px; }
     .topbar { display: flex; align-items: center; justify-content: space-between; gap: 20px; margin-bottom: 20px; }
+    .topbar-brandline { display: none; }
     .topbar h1 { margin: 0; color: var(--design-ink); font: 400 clamp(1.7rem, 2.4vw, 2.35rem)/1.1 "DM Serif Display", Georgia, serif; }
     .topbar .sub { margin-top: 5px; color: var(--design-muted); font-size: .8rem; }
     .topbar .logout { display: none; background: var(--design-card); color: var(--design-ink); border: 1px solid var(--design-line); box-shadow: none; }
@@ -729,9 +730,9 @@
     .menu-toolbar .pill { border: 1px solid var(--design-line); box-shadow: none; font-weight: 700; }
     .menu-toolbar .pill.profile-m:not(.on) { background: rgba(138,107,255,.12); color: #5943a5; }
     .menu-toolbar .pill.profile-p:not(.on) { background: rgba(168,181,158,.22); color: #46513f; }
-    .menu-toolbar .days {
-      margin: 0; padding: 8px; gap: 6px; border-radius: 17px; background: var(--design-green);
-    }
+    .menu-toolbar .days { display: block; margin: 0; padding: 12px; border-radius: 17px; background: var(--design-green); }
+    .days-period { display: flex; align-items: center; gap: 8px; margin: 0 0 9px; color: #fff; font-size: .82rem; font-weight: 700; }
+    .days-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
     .menu-toolbar .day { aspect-ratio: auto; min-height: 54px; border-radius: 11px; background: transparent; color: #fff; box-shadow: none; }
     .menu-toolbar .day small { color: rgba(255,255,255,.74); opacity: 1; }
     .menu-toolbar .day.on { background: var(--design-lime) !important; color: var(--design-ink) !important; box-shadow: none; }
@@ -753,14 +754,56 @@
     .side-column .act.training { background: rgba(119,176,199,.20); border-color: rgba(78,139,163,.38); }
     .side-column .act.tr { background: #f8f0ed; border-color: #ecded7; }
     .frequency-card { padding: 15px 17px; border-radius: 17px; background: var(--design-card); border: 1px solid var(--design-line); box-shadow: var(--design-shadow); }
-    .frequency-card h3 { margin: 0 0 10px; font-size: 1rem; }
-    .frequency-list { display: grid; gap: 5px; }
-    .frequency-row { display: flex; justify-content: space-between; gap: 10px; padding: 6px 9px; border-radius: 9px; background: #f5f7ef; color: var(--design-ink); font-size: .79rem; }
-    .frequency-row b { color: inherit; }
-    .frequency-row.full, .frequency-row.over { color: #fff; font-weight: 700; }
-    .frequency-row.full { background: var(--full-bg); }
-    .frequency-row.over { background: var(--over-bg); }
-    .meal-column .act.ex { background: #fffdf6; }
+    .frequency-summary { display: flex; align-items: center; gap: 8px; cursor: pointer; list-style: none; }
+    .frequency-summary::-webkit-details-marker, .meal-summary::-webkit-details-marker, .extra-summary::-webkit-details-marker { display: none; }
+    .frequency-heading { display: flex; align-items: center; gap: 9px; min-width: 0; margin-right: auto; }
+    .frequency-heading > span:last-child { display: grid; line-height: 1.2; }
+    .frequency-heading b { font-size: .95rem; }
+    .frequency-heading small { color: var(--design-muted); font-size: .72rem; }
+    .frequency-icon { display: grid; width: 31px; height: 31px; place-items: center; border-radius: 9px; background: var(--design-lime); font-weight: 700; }
+    .limit-badge { flex: none; padding: 4px 7px; border-radius: 999px; background: #fde7e6; color: #ae3030; font-size: .66rem; font-weight: 700; }
+    .frequency-chevron { transition: transform .18s ease; }
+    .frequency-card[open] .frequency-chevron { transform: rotate(180deg); }
+    .frequency-content { padding-top: 12px; }
+    .frequency-content h4 { margin: 8px 0 6px; font-size: .82rem; }
+    .frequency-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+    .frequency-item { display: grid; grid-template-columns: 1fr auto; gap: 3px 6px; min-width: 0; padding: 8px; border-radius: 12px; background: #eff2e9; color: var(--design-ink); }
+    .frequency-item.minimum { background: #e7f2b1; }
+    .frequency-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .7rem; font-weight: 700; }
+    .frequency-count { grid-column: 1 / -1; font-size: .82rem; }
+    .frequency-progress { position: relative; grid-column: 1 / -1; height: 5px; margin: 2px 0; overflow: visible; border-radius: 999px; background: #d5ded0; }
+    .frequency-progress i { display: block; height: 100%; border-radius: inherit; background: #327052; }
+    .frequency-progress::after { position: absolute; top: 50%; left: var(--progress, 0%); width: 8px; height: 8px; border: 1px solid var(--design-card); border-radius: 50%; background: #327052; content: ""; transform: translate(-50%, -50%); }
+    .frequency-item small { grid-column: 1 / -1; color: var(--design-muted); font-size: .65rem; }
+    .frequency-item.full { background: #fff0cf; color: #754d16; }
+    .frequency-item.full .frequency-progress i, .frequency-item.full .frequency-progress::after { background: #ac752a; }
+    .frequency-item.over { border: 1px solid #f0c2c2; background: #fdeaea; color: #ad3030; }
+    .frequency-item.over .frequency-progress i, .frequency-item.over .frequency-progress::after { background: #b43131; }
+    .meal-card { overflow: hidden; }
+    .meal-summary { display: flex; align-items: center; gap: 10px; cursor: pointer; list-style: none; }
+    .meal-copy { display: grid; min-width: 0; flex: 1; line-height: 1.2; }
+    .meal-copy small { color: var(--design-muted); font-size: .7rem; font-weight: 700; }
+    .meal-copy b { overflow: hidden; color: var(--design-ink); font-size: .88rem; text-overflow: ellipsis; white-space: nowrap; }
+    .meal-chevron { flex: none; color: var(--design-muted); transition: transform .18s ease; }
+    .meal-card[open] .meal-chevron, .day-extra[open] .extra-summary > span { transform: rotate(180deg); }
+    .meal-content { display: grid; gap: 8px; padding-top: 12px; }
+    .meal-content select { width: 100%; }
+    .mobile-day-heading { display: none; }
+    .menu-actions { display: flex; align-items: center; gap: 8px; }
+    .menu-actions .swap { flex: 1; min-height: 42px; margin: 0; padding: 4px 6px 4px 10px; border: 1px solid var(--design-line); border-radius: 12px; background: transparent; }
+    .menu-actions .swap span, .menu-actions .swap select { font-size: .75rem; }
+    .menu-actions .swap select { padding: 6px 26px 6px 8px; border: 0; background: transparent; }
+    .clear-day { flex: none; padding: 9px 10px; background: transparent; color: var(--design-muted); box-shadow: none; border: 1px solid var(--design-line); font-size: .75rem; }
+    .meal-column .act.ex { background: var(--design-card); }
+    .extra-summary { display: flex; align-items: center; justify-content: space-between; cursor: pointer; list-style: none; }
+    .extra-summary b { color: var(--design-ink); }
+    .extra-summary > span { transition: transform .18s ease; }
+    .extra-content { padding-top: 10px; }
+    .snack-list { display: grid; gap: 8px; }
+    .snack-row { display: flex; align-items: center; gap: 8px; min-height: 28px; color: var(--design-ink); font-size: .82rem; }
+    .snack-row span { flex: 1; }
+    .snack-row b { color: var(--design-muted); font-size: .78rem; }
+    .reset-week { text-align: left !important; }
     .meal-column .swap { margin: 0 0 12px; }
     .meal-column > div[style*="text-align:center"] { margin-top: 10px !important; }
     .shop-view { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(280px, .9fr); align-items: start; gap: 16px; }
@@ -796,7 +839,10 @@
       .app-shell { display: block; }
       .sidebar { display: none; }
       .main-panel { padding: 16px 18px 100px; }
-      .topbar { margin-bottom: 15px; }
+      .topbar { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; margin-bottom: 15px; }
+      .topbar-brandline { display: flex; align-items: center; justify-content: space-between; }
+      .brand-inline { display: flex; align-items: center; gap: 8px; color: var(--design-ink); }
+      .brand-inline img { width: 35px; height: 35px; border-radius: 50%; }
       .topbar h1 { font-size: 1.65rem; }
       .topbar .logout { display: inline-flex; }
       .nav { display: flex; }
@@ -810,19 +856,75 @@
       .shop-view > .shop-list { grid-row: auto; }
     }
     @media (max-width: 560px) {
-      .main-panel { padding: 13px 12px 94px; }
-      .topbar .sub { max-width: 160px; text-align: right; }
+      .main-panel { padding: 10px 19px calc(88px + env(safe-area-inset-bottom, 0px)); }
+      .topbar { gap: 15px; margin-bottom: 16px; }
+      .brand-inline { font-family: "DM Serif Display", Georgia, serif; font-size: 1.05rem; }
+      .brand-inline img { width: 34px; height: 34px; }
+      .topbar-brandline .logout { padding: 7px 10px; background: transparent; color: var(--design-muted); box-shadow: none; font-size: .8rem; }
+      .topbar-copy h1 { font-size: 1.95rem; line-height: 1.1; }
+      .topbar-copy .sub { display: none; }
+      .menu-toolbar { gap: 10px; }
       .menu-toolbar-top { justify-content: stretch; }
-      .menu-toolbar .pills { width: 100%; }
-      .menu-toolbar .days { padding: 5px; gap: 2px; }
-      .menu-toolbar .day { min-height: 48px; padding: 3px 0; }
-      .menu-toolbar .day small { font-size: .58rem; }
-      .menu-toolbar .day b { font-size: .88rem; }
-      .dh { align-items: center; }
-      .dname { font-size: 1.42rem; }
-      .dn { font-size: 2.8rem; }
-      .side-column { grid-template-columns: minmax(0, 1fr); }
-      .side-column .act.training, .frequency-card { grid-column: auto; }
+      .menu-toolbar .pills { width: 100%; padding: 3px; border: 1px solid var(--design-line); border-radius: 11px; background: var(--design-card); gap: 3px; }
+      .menu-toolbar .pill { min-height: 34px; padding: 6px 12px; border: 0; border-radius: 8px; background: transparent; color: #64736a; box-shadow: none; font-size: .8rem; }
+      .menu-toolbar .pill.profile-m:not(.on), .menu-toolbar .pill.profile-p:not(.on) { background: transparent; color: #64736a; }
+      .menu-toolbar .pill.on { background: var(--design-green) !important; color: #fff !important; }
+      .menu-toolbar .days { padding: 11px 9px 9px; border-radius: 15px; }
+      .days-period { margin-bottom: 8px; font-size: .78rem; }
+      .days-grid { gap: 4px; }
+      .menu-toolbar .day { min-height: 43px; padding: 3px 0; border-radius: 9px; background: rgba(255,255,255,.09); }
+      .menu-toolbar .day small { font-size: .61rem; }
+      .menu-toolbar .day b { font-size: .86rem; }
+      .menu-toolbar .day.on { background: var(--design-lime) !important; color: var(--design-ink) !important; }
+      .dh { display: none; }
+      .menu-content-grid { display: flex; flex-direction: column; gap: 0; }
+      .meal-column, .side-column { display: contents; }
+      .frequency-card { order: -1; width: 100%; margin: 0 0 14px; padding: 11px; border-radius: 15px; }
+      .frequency-summary { gap: 5px; }
+      .frequency-heading { gap: 7px; }
+      .frequency-heading b { font-size: .82rem; }
+      .frequency-heading small { font-size: .64rem; }
+      .frequency-icon { width: 28px; height: 28px; }
+      .limit-badge { padding: 4px 6px; font-size: .59rem; }
+      .frequency-content { padding-top: 7px; }
+      .frequency-content h4 { margin: 7px 0 5px; font-size: .76rem; }
+      .frequency-grid { gap: 5px; }
+      .frequency-item { gap: 2px 4px; padding: 7px; border-radius: 10px; }
+      .frequency-name { font-size: .65rem; }
+      .frequency-count { font-size: .75rem; }
+      .frequency-item small { font-size: .59rem; }
+      .mobile-day-heading { display: block; order: -0; margin: 0 0 8px; }
+      .mobile-day-heading h2 { margin: 0; color: var(--design-ink); font: 400 1.48rem/1.1 "DM Serif Display", Georgia, serif; }
+      .mobile-day-heading p { margin: 3px 0 0; color: var(--design-muted); font-size: .76rem; }
+      .meal-card { order: 0; width: 100%; margin: 0 0 7px !important; padding: 10px 11px !important; border-radius: 15px !important; box-shadow: none !important; }
+      .meal-summary { gap: 9px; }
+      .meal-card .ic { width: 28px; height: 28px; flex: none; font-size: .9rem; }
+      .meal-copy small { font-size: .65rem; }
+      .meal-copy b { font-size: .8rem; }
+      .meal-content { padding-top: 10px; }
+      .meal-content .det { font-size: .72rem; }
+      .meal-warning { order: 0; }
+      .menu-actions { order: 1; width: 100%; margin: 8px 0 12px; }
+      .menu-actions .swap { min-width: 0; margin: 0; }
+      .menu-actions .swap span { display: block; flex: none; white-space: nowrap; font-size: .66rem; }
+      .menu-actions .swap select { flex: 1; font-size: .68rem; }
+      .clear-day { padding: 8px; font-size: .68rem; }
+      .day-extra { order: 2; width: 100%; margin: 0 0 12px !important; padding: 12px 13px !important; border-radius: 14px !important; }
+      .extra-summary b { font-size: .9rem; }
+      .extra-content .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .side-column .act.training { order: 3; width: 100%; margin-bottom: 12px; padding: 14px; border: 1px solid var(--design-line); border-radius: 15px; background: var(--design-card); }
+      .side-column .act.tr { order: 4; width: 100%; margin-bottom: 12px; padding: 14px; border: 1px solid var(--design-line); border-radius: 15px; background: var(--design-card); }
+      .zone-title { font-size: 1rem; }
+      .zone-options .tile { flex: 1; min-height: 34px; padding: 6px 8px; border-radius: 9px; background: #f3f4ed; font-size: .72rem; }
+      .km { display: flex; align-items: center; gap: 7px; margin-top: 10px; }
+      .km span { flex: 1; }
+      .km .btn { min-width: 32px; padding: 5px 8px; border: 1px solid var(--design-line); border-radius: 9px; background: transparent; box-shadow: none; }
+      .snack-row { font-size: .78rem; }
+      .reset-week { order: 5; width: 100%; margin: 0 0 12px !important; }
+      .reset-week .btn { padding: 7px 10px; background: transparent; color: #a44c43; box-shadow: none; font-size: .72rem; }
+      .nav { gap: 8px; padding: 8px 19px calc(8px + env(safe-area-inset-bottom, 0px)); border-top: 1px solid var(--design-line); background: var(--design-card); }
+      .nav button { max-width: none; min-height: 42px; padding: 8px 16px; border-radius: 9px; background: transparent; color: var(--design-muted); box-shadow: none; font-size: .82rem; }
+      .nav button.on { background: var(--design-lime) !important; color: var(--design-ink) !important; }
       .login-shell { padding: 12px; }
       .login { grid-template-columns: minmax(0, 1fr); min-height: 0; }
       .login-brand-panel { padding: 18px; }
@@ -1289,6 +1391,13 @@ function menuView() {
   const pl = getPlan(w);
   const cnt = counts(w, pl);
   const L = cnt.legumi || 0;
+  const isMobileView = window.matchMedia("(max-width: 900px)").matches;
+  const weekStart = dateOf(0);
+  const weekEnd = dateOf(6);
+  const monthName = date => date.toLocaleDateString("it-IT", { month: "long" });
+  const periodLabel = weekStart.getMonth() === weekEnd.getMonth()
+    ? `${weekStart.getDate()}–${weekEnd.getDate()} ${monthName(weekEnd)} ${weekEnd.getFullYear()}`
+    : `${weekStart.getDate()} ${monthName(weekStart)}${weekStart.getFullYear() !== weekEnd.getFullYear() ? ` ${weekStart.getFullYear()}` : ""} – ${weekEnd.getDate()} ${monthName(weekEnd)} ${weekEnd.getFullYear()}`;
 
   let h = `<div class="menu-view">
     <div class="menu-toolbar">
@@ -1302,11 +1411,12 @@ function menuView() {
 
   // Barra giorni
   h += `<div class="days">
-    ${SH.map((n, i) => {
+    <div class="days-period"><span aria-hidden="true">▦</span> ${esc(periodLabel)}</div>
+    <div class="days-grid">${SH.map((n, i) => {
       return `<button type="button" class="day ${S.day === i ? "on" : ""}" data-a="day" data-v="${i}">
         <small>${n}</small><b>${dateOf(i).getDate()}</b>
       </button>`;
-    }).join("")}
+    }).join("")}</div>
   </div>`;
 
   const d = dd(w, S.day);
@@ -1320,7 +1430,6 @@ function menuView() {
         <div class="dm">${dt.toLocaleDateString("it-IT", { month: "long" })}</div>
       </div>
     </div>
-    <button type="button" class="btn danger" data-a="clearday">🗑️ Svuota giorno</button>
   </div>`;
   h += `</div><div class="menu-content-grid"><div class="meal-column">`;
 
@@ -1448,82 +1557,126 @@ function menuView() {
   if (xs.length) {
     side += `<div class="act tr">
       <div class="zone-heading"><b class="zone-title">🍰 Sfizi</b></div>
-      <div class="zone-options">
-        ${xs.map(([k, ic, n]) => tile("x", ic, n, !!d[k], k, !d[k] && (cnt[k] || 0) >= pl.xmax[k])).join("")}
+      <div class="snack-list">
+        ${xs.map(([k, ic, n]) => `<label class="snack-row">
+          <input type="checkbox" data-a="x" data-k="${k}" ${d[k] ? "checked" : ""} ${!d[k] && (cnt[k] || 0) >= pl.xmax[k] ? "disabled" : ""}>
+          <span>${ic} ${n}</span>
+          <b>${cnt[k] || 0}/${pl.xmax[k]}</b>
+        </label>`).join("")}
       </div>
     </div>`;
   }
 
-  side += `<section class="frequency-card">
-    <h3>Frequenze settimanali</h3>
-    <div class="frequency-list">
-      <div class="frequency-row"><span>Legumi</span><b>${L} · min. 4</b></div>
-      ${Object.entries(pl.kmax).map(([k, m]) => {
-        const n = cnt[k] || 0;
-        const state = n > m ? "over" : n >= m ? "full" : "";
-        return `<div class="frequency-row ${state}"><span>${LBL[k] || k}</span><b>${n}/${m}</b></div>`;
-      }).join("")}
-      ${[["ci", "Cioccolato 10 g"], ["dol", "Dolcino"], ["al", "Unità alcoliche"]]
-        .filter(([k]) => (pl.xmax || {})[k])
-        .map(([k, name]) => `<div class="frequency-row ${(cnt[k] || 0) >= pl.xmax[k] ? "full" : ""}"><span>${name}</span><b>${cnt[k] || 0}/${pl.xmax[k]}</b></div>`)
-        .join("")}
+  const overCount = Object.entries(pl.kmax).filter(([k, max]) => (cnt[k] || 0) > max).length
+    + Object.entries(pl.xmax || {}).filter(([k, max]) => (cnt[k] || 0) > max).length;
+  const frequencyItem = (name, count, max, minimum = false) => {
+    const state = !minimum && count > max ? "over" : !minimum && count >= max ? "full" : "";
+    const progress = Math.min(100, max ? count / max * 100 : 0);
+    const note = minimum ? (count >= max ? "Obiettivo raggiunto" : "Obiettivo minimo")
+      : count > max ? `Limite superato (+${count - max})`
+        : count === max ? "Al limite"
+          : count === 0 ? "Non pianificato" : `${max - count} disponibili`;
+    return `<article class="frequency-item ${state}">
+      <span class="frequency-name">${esc(name)}</span>
+      <b class="frequency-count">${count} / ${minimum ? "min. " : ""}${max}</b>
+      <span class="frequency-progress" style="--progress:${progress}%"><i style="width:${progress}%"></i></span>
+      <small>${note}</small>
+    </article>`;
+  };
+  side += `<details class="frequency-card" open>
+    <summary class="frequency-summary">
+      <span class="frequency-heading">
+        <span class="frequency-icon" aria-hidden="true">♧</span>
+        <span><b>Frequenze settimanali</b><small>Piano di ${w === "m" ? "Martina" : "Francesco"}</small></span>
+      </span>
+      ${overCount ? `<span class="limit-badge">ⓘ ${overCount} ${overCount === 1 ? "oltre il limite" : "oltre i limiti"}</span>` : ""}
+      <span class="frequency-chevron" aria-hidden="true">⌄</span>
+    </summary>
+    <div class="frequency-content">
+      <h4>Alimenti e pasti</h4>
+      <div class="frequency-grid">
+        ${frequencyItem("Legumi", L, 4, true)}
+        ${Object.entries(pl.kmax).map(([k, max]) => frequencyItem(LBL[k] || k, cnt[k] || 0, max)).join("")}
+      </div>
+      <h4>Sfizi</h4>
+      <div class="frequency-grid">
+        ${[["ci", "Cioccolato 10 g"], ["dol", "Dolcino"], ["al", "Unità alcoliche"]]
+          .filter(([k]) => (pl.xmax || {})[k])
+          .map(([k, name]) => frequencyItem(name, cnt[k] || 0, pl.xmax[k]))
+          .join("")}
+      </div>
     </div>
-  </section>`;
+  </details>`;
 
   // Pasti principali
   let meal = "";
+  const plannedMeals = MEALS.filter(([m]) => d[m]).length;
+  meal += `<div class="mobile-day-heading">
+    <h2>${FULL[S.day]} ${dt.getDate()} ${monthName(dt)}</h2>
+    <p>${plannedMeals} di ${MEALS.length} pasti pianificati</p>
+  </div>`;
   for (const [m, nm] of MEALS) {
     const cur = d[m];
     const op = cur && byId(pl.meals[m], cur);
-    meal += `<div class="card m-${m}">
-      <h3><span class="ic">${IC[m]}</span>${nm}</h3>
-      ${sel(pl.meals[m], cur, pl, cnt, m)}`;
-    if (op) {
-      meal += `<div class="det">${op.i.map(x => `${esc(x[0])} <b>${esc(x[1])} ${esc(x[2])}</b>`).join(" · ")}${(m === "pra" || m === "cen") && op.k !== "pf" ? " · verdure ½ piatto · olio " + (pl.oil || 15) + " g" : ""}</div>`;
-    }
+    const description = op ? lab(op) : `Scegli ${nm.toLowerCase()}`;
+    meal += `<details class="card meal-card m-${m}" ${isMobileView ? "" : "open"}>
+      <summary class="meal-summary">
+        <span class="ic">${IC[m]}</span>
+        <span class="meal-copy"><small>${nm}</small><b>${esc(description)}</b></span>
+        <span class="meal-chevron" aria-hidden="true">⌄</span>
+      </summary>
+      <div class="meal-content">
+        ${sel(pl.meals[m], cur, pl, cnt, m)}
+        ${op ? `<div class="det">${op.i.map(x => `${esc(x[0])} <b>${esc(x[1])} ${esc(x[2])}</b>`).join(" · ")}${(m === "pra" || m === "cen") && op.k !== "pf" ? " · verdure ½ piatto · olio " + (pl.oil || 15) + " g" : ""}</div>` : ""}
+      </div>`;
+    meal += `</details>`;
     if (m === "cen" && cur && d.pra === cur) {
-      meal += `<div class="warn">Stessa scelta di pranzo e cena: meglio variare.</div>`;
+      meal += `<div class="warn meal-warning">Stessa scelta di pranzo e cena: meglio variare.</div>`;
     }
-    meal += `</div>`;
   }
+
+  // Scambia giorno
+  meal += `<div class="menu-actions">
+  <div class="swap">
+    <span>🔁 Scambia giorno</span>
+    <select data-a="swap">
+      <option value="">— scegli —</option>
+      ${FULL.map((n, i) => (i === S.day ? "" : `<option value="${i}">${n}</option>`)).join("")}
+    </select>
+  </div>
+  <button type="button" class="btn clear-day" data-a="clearday">🗑️ Svuota giorno</button>
+  </div>`;
 
   // Extra del giorno
   const dr = S.draft || {};
   const ex = d.ex || [];
-  meal += `<div class="act ex">
-    <div class="zone-heading"><b class="zone-title">➕ Extra del giorno</b></div>
-    ${ex.map((x, i) => `
-      <div class="row">
-        <span class="n">${esc(x.n)} · ${esc(x.m || "")}</span>
-        <span class="q">${esc(x.q)} ${esc(x.u)}</span>
-        <button type="button" class="btn" data-a="exdel" data-v="${i}">✕</button>
+  meal += `<details class="act ex day-extra" ${isMobileView ? "" : "open"}>
+    <summary class="extra-summary"><b>＋ Extra del giorno</b><span aria-hidden="true">⌄</span></summary>
+    <div class="extra-content">
+      ${ex.map((x, i) => `
+        <div class="row">
+          <span class="n">${esc(x.n)} · ${esc(x.m || "")}</span>
+          <span class="q">${esc(x.q)} ${esc(x.u)}</span>
+          <button type="button" class="btn" data-a="exdel" data-v="${i}">✕</button>
+        </div>
+      `).join("")}
+      <div class="grid" style="margin-top:8px">
+        <input id="exn" type="text" placeholder="Cosa aggiungi?" value="${esc(dr.n || "")}">
+        <select id="exm">
+          <option value="" ${dr.m ? "" : "selected"}>— momento —</option>
+          ${["Colazione", "Spuntino", "Pranzo", "Merenda", "Cena"].map(x => `<option ${dr.m === x ? "selected" : ""}>${x}</option>`).join("")}
+        </select>
+        <input id="exq" type="number" min="0" step="any" placeholder="Quantità" value="${esc(dr.q || "")}">
+        <select id="exu">
+          <option value="" ${dr.u ? "" : "selected"}>— unità —</option>
+          ${["g", "ml", "pz", "porz."].map(x => `<option ${dr.u === x ? "selected" : ""}>${x}</option>`).join("")}
+        </select>
       </div>
-    `).join("")}
-    <div class="grid" style="margin-top:8px">
-      <input id="exn" type="text" placeholder="Cosa aggiungi?" value="${esc(dr.n || "")}">
-      <select id="exm">
-        <option value="" ${dr.m ? "" : "selected"}>— momento —</option>
-        ${["Colazione", "Spuntino", "Pranzo", "Merenda", "Cena"].map(x => `<option ${dr.m === x ? "selected" : ""}>${x}</option>`).join("")}
-      </select>
-      <input id="exq" type="number" min="0" step="any" placeholder="Quantità" value="${esc(dr.q || "")}">
-      <select id="exu">
-        <option value="" ${dr.u ? "" : "selected"}>— unità —</option>
-        ${["g", "ml", "pz", "porz."].map(x => `<option ${dr.u === x ? "selected" : ""}>${x}</option>`).join("")}
-      </select>
+      <p style="margin:8px 0 0"><button type="button" class="btn" data-a="exadd">Aggiungi</button></p>
     </div>
-    <p style="margin:8px 0 0"><button type="button" class="btn" data-a="exadd">Aggiungi</button></p>
-  </div>`;
+  </details>`;
 
-  // Scambia giorno
-  meal += `<div class="swap">
-    <span>🔁 Scambia ${FULL[S.day]} con</span>
-    <select data-a="swap">
-      <option value="">— scegli un giorno —</option>
-      ${FULL.map((n, i) => (i === S.day ? "" : `<option value="${i}">${n}</option>`)).join("")}
-    </select>
-  </div>`;
-
-  meal += `<div style="text-align:center;margin-top:16px">
+  meal += `<div class="reset-week" style="text-align:center;margin-top:16px">
     <button type="button" class="btn danger" data-a="resetweek">🗑️ Svuota settimana (${w === "m" ? "Martina" : "Francesco"})</button>
   </div>`;
 
@@ -1737,11 +1890,17 @@ function render() {
       </aside>
       <div class="main-panel">
         <header class="topbar">
-          <div>
+          <div class="topbar-brandline">
+            <div class="brand-inline">
+              <img src="./icon.png" alt="">
+              <b>Babu NutriWeek</b>
+            </div>
+            <button type="button" class="btn logout" data-a="logout"><span aria-hidden="true">↪</span> Esci</button>
+          </div>
+          <div class="topbar-copy">
             <h1>${S.tab === "menu" ? "Menù settimanale" : "Lista della spesa"}</h1>
             <div class="sub">${esc(S.msg)}</div>
           </div>
-          <button type="button" class="btn logout" data-a="logout">Esci</button>
         </header>
         <main class="page-content">${S.tab === "menu" ? menuView() : shopView()}</main>
         <nav class="nav" aria-label="Navigazione principale">${navButtons}</nav>
