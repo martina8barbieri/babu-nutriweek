@@ -731,7 +731,7 @@
     .meal-column .act, .side-column .act { margin: 0 0 12px; padding: 15px; border: 1px solid var(--design-line); border-radius: 17px; background: var(--design-card); }
     .side-column .act.training { background: var(--design-card); border-color: var(--design-line); }
     .side-column .act.tr { background: #f8f0ed; border-color: #ecded7; }
-    .frequency-card { padding: 15px 17px; border-radius: 17px; background: var(--design-card); border: 1px solid var(--design-line); box-shadow: var(--design-shadow); }
+    .frequency-card { margin: 16px 0 18px; padding: 15px 17px; border-radius: 17px; background: var(--design-card); border: 1px solid var(--design-line); box-shadow: var(--design-shadow); }
     .frequency-summary { display: flex; align-items: center; gap: 8px; cursor: pointer; list-style: none; }
     .frequency-summary::-webkit-details-marker, .meal-summary::-webkit-details-marker, .extra-summary::-webkit-details-marker { display: none; }
     .frequency-heading { display: flex; align-items: center; gap: 9px; min-width: 0; margin-right: auto; }
@@ -773,10 +773,24 @@
     .menu-actions .swap select { padding: 6px 26px 6px 8px; border: 0; background: transparent; }
     .clear-day { flex: none; padding: 9px 10px; background: transparent; color: var(--design-muted); box-shadow: none; border: 1px solid var(--design-line); font-size: .75rem; }
     .meal-column .act.ex { background: var(--design-card); }
+    .meal-column .act.day-extra {
+      margin: 0 0 12px;
+      padding: 14px 16px;
+      border: 1px solid var(--design-line);
+      border-radius: 15px;
+      background: var(--design-card);
+    }
     .extra-summary { display: flex; align-items: center; justify-content: space-between; cursor: pointer; list-style: none; }
     .extra-summary b { color: var(--design-ink); }
     .extra-summary > span { transition: transform .18s ease; }
     .extra-content { padding-top: 10px; }
+    .meal-column .day-extra .btn {
+      border: 1px solid var(--design-line);
+      border-radius: 9px;
+      background: var(--design-lime);
+      color: var(--design-ink);
+      box-shadow: none;
+    }
     .snack-list { display: grid; gap: 8px; }
     .snack-row { display: flex; align-items: center; gap: 8px; min-height: 28px; color: var(--design-ink); font-size: .82rem; }
     .snack-row span { flex: 1; }
@@ -857,7 +871,7 @@
       .dh { display: none; }
       .menu-content-grid { display: flex; flex-direction: column; gap: 0; }
       .meal-column, .side-column { display: contents; }
-      .frequency-card { width: 100%; margin: 0 0 14px; padding: 11px; border-radius: 15px; }
+      .frequency-card { width: 100%; margin: 14px 0 18px; padding: 11px; border-radius: 15px; }
       .frequency-summary { gap: 5px; }
       .frequency-heading { gap: 7px; }
       .frequency-heading b { font-size: .82rem; }
@@ -887,7 +901,7 @@
       .menu-actions .swap span { display: block; flex: none; white-space: nowrap; font-size: .66rem; }
       .menu-actions .swap select { flex: 1; font-size: .68rem; }
       .clear-day { padding: 8px; font-size: .68rem; }
-      .day-extra { order: 2; width: 100%; margin: 0 0 12px !important; padding: 12px 13px !important; border-radius: 14px !important; }
+      .meal-column .act.day-extra { order: 2; width: 100%; margin: 0 0 12px !important; padding: 12px 13px !important; border: 1px solid var(--design-line); border-radius: 14px; }
       .extra-summary b { font-size: .9rem; }
       .extra-content .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .side-column .act.training { order: 3; width: 100%; margin-bottom: 12px; padding: 14px; border: 1px solid var(--design-line); border-radius: 15px; background: var(--design-card); }
@@ -1951,6 +1965,15 @@ document.addEventListener("click", async e => {
     if (!d.run) delete d.run;
     saveLocal();
   }
+  else if (a === "cfcp" || a === "cfcm") {
+    const d = dd(S.who, S.day);
+    d.cfCereals = d.cfCereals || {};
+    const id = b.dataset.k;
+    const n = d.cfCereals[id] || 0;
+    d.cfCereals[id] = Math.max(0, Math.min(10, n + (a === "cfcp" ? 1 : -1)));
+    if (d.cfCereals[id] === 0) delete d.cfCereals[id];
+    saveLocal();
+  }
   else if (a === "exadd") {
     const n = document.getElementById("exn").value.trim();
     if (!n) return;
@@ -2079,14 +2102,6 @@ document.addEventListener("change", e => {
       ? (t.checked ? "m-s05-polvere" : "m-s1-polvere")
       : (t.checked ? "p-s1-polvere" : "p-s15-polvere");
     delete d.cfNuts;
-  }
-  else if (a === "cfcp" || a === "cfcm") {
-    const d = dd(w, S.day);
-    d.cfCereals = d.cfCereals || {};
-    const id = b.dataset.k;
-    const n = d.cfCereals[id] || 0;
-    d.cfCereals[id] = Math.max(0, Math.min(10, n + (a === "cfcp" ? 1 : -1)));
-    if (d.cfCereals[id] === 0) delete d.cfCereals[id];
   }
   else if (a === "x") {
     const d = dd(w, S.day);
