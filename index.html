@@ -488,7 +488,7 @@ const o = (id, k, ...i) => ({ id, k, i });
 // Piano Martina
 const MP = {
   oil: 15,
-  xmax: { ci: 3, dol: 1 },
+  xmax: { ci: 3, dol: 1, al: 3 },
   kmax: { tofu: 4, uova: 3, burger: 3, fresco: 3, stag: 1, seitan: 1, ultra: 1, pesce: 2, pf: 1 },
   meals: {
     col: [
@@ -550,7 +550,7 @@ const FRU2 = A("Frutta fresca", 87);
 
 const FP = {
   oil: 20,
-  xmax: { ci: 2, dol: 0 },
+  xmax: { ci: 2, dol: 0, al: 2 },
   kmax: { tofu: 4, uova: 3, burger: 3, fresco: 3, pesce: 3, carneb: 2, carner: 1, stag: 1, ultra: 1, pf: 1 },
   meals: {
     col: [
@@ -616,6 +616,7 @@ const MEALS = [["col", "Colazione"], ["spu", "Spuntino"], ["pra", "Pranzo"], ["c
 const FULL = ["Lunedì", "Martedì", "Mercoledì", "Giovedì", "Venerdì", "Sabato", "Domenica"];
 const SH = ["Lun", "Mar", "Mer", "Gio", "Ven", "Sab", "Dom"];
 const LBL = {
+  al: "Unità alcoliche",
   tofu: "Tofu/soia",
   uova: "Uova",
   burger: "Burger",
@@ -879,7 +880,7 @@ function counts(w, pl) {
   const c = {};
   for (let i = 0; i < 7; i++) {
     const d = S.menu[w].d[i] || {};
-    for (const x of ["ci", "dol"]) {
+    for (const x of ["ci", "dol", "al"]) {
       if (d[x]) c[x] = (c[x] || 0) + 1;
     }
     for (const m of ["pra", "cen"]) {
@@ -928,7 +929,7 @@ function menuView() {
   // Contatori frequenze
   h += `<div class="chips">
     <span class="chip leg">${L >= 4 ? "✿" : "♡"} Legumi ${L} (min. 4)</span>
-    ${[["ci", "🍫 Cioccolato 10 g"], ["dol", "🍰 Dolcino"]]
+    ${[["ci", "🍫 Cioccolato 10 g"], ["dol", "🍰 Dolcino"], ["al", "🍷 Unità alcoliche"]]
       .filter(([k]) => (pl.xmax || {})[k])
       .map(([k, n]) => `<span class="chip x ${(cnt[k] || 0) >= pl.xmax[k] ? "full" : ""}">${n} ${cnt[k] || 0}/${pl.xmax[k]}</span>`)
       .join("")}
@@ -986,7 +987,11 @@ function menuView() {
   h += `</div>`;
 
   // Sfizi
-  const xs = [["ci", "🍫", "Cioccolato 10 g"], ["dol", "🍰", "Dolcino"]].filter(x => (pl.xmax || {})[x[0]]);
+  const xs = [
+    ["ci", "🍫", "Cioccolato 10 g"],
+    ["dol", "🍰", "Dolcino"],
+    ["al", "🍷", "Unità alcolica"]
+  ].filter(x => (pl.xmax || {})[x[0]]);
   if (xs.length) {
     h += `<div class="act tr">
       <div class="zone-heading"><b class="zone-title">🍰 Sfizi</b></div>
