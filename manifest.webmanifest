@@ -1,0 +1,17 @@
+{
+  "name": "Babu NutriWeek",
+  "short_name": "Babu",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f3eee6",
+  "theme_color": "#9bb08c",
+  "icons": [
+    {
+      "src": "./icon.png",
+      "sizes": "300x300",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

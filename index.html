@@ -4,6 +4,10 @@
   <meta charset="utf-8">
   <title>Babu NutriWeek</title>
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f3eee6">
+  <link rel="icon" type="image/png" sizes="300x300" href="./icon.png">
+  <link rel="apple-touch-icon" href="./icon.png">
+  <link rel="manifest" href="./manifest.webmanifest">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@400;500;700&display=swap">
   <style>
     :root {
@@ -49,33 +53,42 @@
       }
     }
 
-    html { scroll-padding-top: env(safe-area-inset-top, 0px); }
+    html {
+      scroll-padding-top: env(safe-area-inset-top, 0px);
+      -webkit-text-size-adjust: 100%;
+      text-size-adjust: 100%;
+    }
     * { box-sizing: border-box; }
     body {
       margin: 0;
+      width: 100%;
       background: var(--bg);
       color: var(--fg);
       font: 16px/1.5 "Zen Maru Gothic", system-ui, -apple-system, "Segoe UI", sans-serif;
     }
     #app {
+      width: 100%;
       max-width: 560px;
+      min-width: 0;
       margin: 0 auto;
-      padding: 18px 16px calc(96px + env(safe-area-inset-bottom, 0px));
+      padding: 18px clamp(12px, 4vw, 16px) calc(96px + env(safe-area-inset-bottom, 0px));
     }
     header {
-      display: flex;
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr) auto;
       align-items: center;
       gap: 12px;
       margin-bottom: 14px;
     }
     .mascot { width: 54px; height: 54px; flex: none; color: var(--fg); }
     h1 { font-size: 1.4rem; font-weight: 700; margin: 0; letter-spacing: .01em; }
-    .sub { color: var(--mut); font-size: .85rem; }
-    button, select, input, textarea { font: inherit; color: var(--fg); }
+    .sub { color: var(--mut); font-size: .85rem; overflow-wrap: anywhere; }
+    button, select, input, textarea { min-width: 0; font: inherit; color: var(--fg); }
+    select, input, textarea { font-size: max(16px, 1em); }
 
     .pills, .days, .chips { display: flex; gap: 8px; margin: 10px 0; }
     .chips { flex-wrap: wrap; gap: 6px; }
-    .days { overflow-x: auto; padding: 4px 2px 8px; scrollbar-width: none; }
+    .days { max-width: 100%; overflow-x: auto; padding: 4px 2px 8px; scrollbar-width: none; overscroll-behavior-x: contain; }
     .days::-webkit-scrollbar { display: none; }
 
     .pill {
@@ -127,6 +140,7 @@
     .chip.x { background: var(--t1); }
 
     .card {
+      min-width: 0;
       background: var(--card);
       border-radius: 26px;
       padding: 16px;
@@ -138,7 +152,7 @@
       align-items: center;
       gap: 10px;
       margin: 0 0 10px;
-      font-size: 1.02rem;
+      font-size: 1.16rem;
       font-weight: 700;
     }
     .ic {
@@ -327,10 +341,11 @@
       gap: 8px;
       border: 2px solid var(--line);
       border-radius: 18px;
-      padding: 8px 12px;
+      padding: 7px 10px;
       cursor: pointer;
       background: var(--card);
       user-select: none;
+      font-size: .84rem;
     }
     .tile.sel {
       background: var(--t3);
@@ -352,20 +367,22 @@
     }
     .act.tr { background: var(--t1); border-color: var(--warn); }
     .act.ex { background: var(--t3); border-color: var(--mut); }
-    .act .top { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-    .act .top b { flex: 1; min-width: 110px; font-size: 1.02rem; }
+    .zone-heading { margin-bottom: 9px; }
+    .zone-title { font-size: 1.22rem; line-height: 1.25; font-weight: 700; }
+    .zone-options { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; }
     .act.ex input[type=text], .act.ex input[type=number] { padding: 9px 12px; }
 
     .swap {
       display: flex;
       align-items: center;
       gap: 10px;
+      min-width: 0;
       margin: 16px 0;
       padding: 8px 8px 8px 16px;
       background: var(--t4);
       border-radius: 999px;
     }
-    .swap span { white-space: nowrap; font-weight: 500; }
+    .swap span { min-width: 0; font-weight: 500; }
     .swap select {
       flex: 1;
       min-width: 0;
@@ -389,6 +406,7 @@
     .nav button {
       display: flex;
       align-items: center;
+      justify-content: center;
       gap: 8px;
       border: 0;
       border-radius: 999px;
@@ -400,6 +418,40 @@
     }
     @media (prefers-reduced-motion: no-preference) {
       .pill, .day, .nav button { transition: background .2s; }
+    }
+    @media (max-width: 480px) {
+      #app { padding-top: 12px; }
+      .mascot { width: 44px; height: 44px; }
+      header { gap: 8px; }
+      header h1 { font-size: 1.16rem; }
+      header .sub { font-size: .76rem; line-height: 1.3; }
+      .logout { padding: 6px 11px; }
+      .card { padding: 13px; border-radius: 22px; }
+      .card h3 { font-size: 1.12rem; }
+      .dh { align-items: flex-start; gap: 8px; }
+      .dh-left { gap: 9px; min-width: 0; }
+      .dn { font-size: 2.8rem; }
+      .dname { font-size: 1.28rem; }
+      .dh > .btn { max-width: 46%; padding: 7px 10px; font-size: .75rem; line-height: 1.25; }
+      .act { padding: 11px; border-radius: 19px; }
+      .km { gap: 7px; }
+      .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+      .grid > * { min-width: 0; }
+      .swap { align-items: stretch; flex-direction: column; padding: 12px; border-radius: 18px; gap: 6px; }
+      .swap select { width: 100%; }
+      .nav { gap: 8px; }
+      .nav button { flex: 1; max-width: 180px; padding: 11px 16px; }
+    }
+    @media (max-width: 350px) {
+      header { grid-template-columns: auto minmax(0, 1fr); }
+      header .logout { grid-column: 2; justify-self: end; margin-top: -5px; }
+      .days { gap: 5px; }
+      .day { width: 43px; height: 62px; border-radius: 19px; }
+      .pills { gap: 6px; }
+      .pill { padding: 8px; font-size: .88rem; }
+      .grid { grid-template-columns: minmax(0, 1fr); }
+      .km { flex-wrap: wrap; }
+      .km span { flex-basis: 100%; }
     }
   </style>
 </head>
@@ -876,8 +928,8 @@ function menuView() {
 
   // Allenamento
   h += `<div class="act">
-    <div class="top">
-      <b>💪 Allenamento</b>
+    <div class="zone-heading"><b class="zone-title">💪 Allenamento</b></div>
+    <div class="zone-options">
       ${tile("cf", "🏋️", "CrossFit", !!d.cfOn)}
       ${tile("cyc", "❤️", "Cardio", !!d.cyc)}
     </div>`;
@@ -906,8 +958,8 @@ function menuView() {
   const xs = [["ci", "🍫", "Cioccolato 10 g"], ["dol", "🍰", "Dolcino"]].filter(x => (pl.xmax || {})[x[0]]);
   if (xs.length) {
     h += `<div class="act tr">
-      <div class="top">
-        <b>🍰 Sfizi</b>
+      <div class="zone-heading"><b class="zone-title">🍰 Sfizi</b></div>
+      <div class="zone-options">
         ${xs.map(([k, ic, n]) => tile("x", ic, n, !!d[k], k, !d[k] && (cnt[k] || 0) >= pl.xmax[k])).join("")}
       </div>
     </div>`;
@@ -933,7 +985,7 @@ function menuView() {
   const dr = S.draft || {};
   const ex = d.ex || [];
   h += `<div class="act ex">
-    <div class="top"><b>➕ Extra del giorno</b></div>
+    <div class="zone-heading"><b class="zone-title">➕ Extra del giorno</b></div>
     ${ex.map((x, i) => `
       <div class="row">
         <span class="n">${esc(x.n)} · ${esc(x.m || "")}</span>
