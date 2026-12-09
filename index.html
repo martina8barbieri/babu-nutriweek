@@ -141,6 +141,8 @@
       background: var(--t2);
       transition: transform .15s;
     }
+    .chip.leg { background: var(--pink); color: var(--onpink); font-weight: 700; }
+    .chip.x { background: var(--t1); }
     .chip.full {
       background: var(--full-bg);
       color: var(--full-fg);
@@ -148,8 +150,6 @@
       box-shadow: 0 2px 0 var(--full-line);
       font-weight: 700;
     }
-    .chip.leg { background: var(--pink); color: var(--onpink); font-weight: 700; }
-    .chip.x { background: var(--t1); }
 
     .card {
       min-width: 0;
@@ -879,6 +879,17 @@ function menuView() {
     ).join("")}
   </div>`;
 
+  // Barra giorni
+  h += `<div class="days">
+    ${SH.map((n, i) => {
+      const d = S.menu[w].d[i] || {};
+      const ok = MEALS.every(([m]) => d[m]);
+      return `<button type="button" class="day ${S.day === i ? "on" : ""} ${ok ? "dot" : ""}" data-a="day" data-v="${i}">
+        <small>${n}</small><b>${dateOf(i).getDate()}</b>
+      </button>`;
+    }).join("")}
+  </div>`;
+
   // Contatori frequenze
   h += `<div class="chips">
     <span class="chip leg">${L >= 4 ? "✿" : "♡"} Legumi ${L} (min. 4)</span>
@@ -889,17 +900,6 @@ function menuView() {
     ${Object.entries(pl.kmax).map(([k, m]) =>
       `<span class="chip ${(cnt[k] || 0) >= m ? "full" : ""}">${LBL[k] || k} ${cnt[k] || 0}/${m}</span>`
     ).join("")}
-  </div>`;
-
-  // Barra giorni
-  h += `<div class="days">
-    ${SH.map((n, i) => {
-      const d = S.menu[w].d[i] || {};
-      const ok = MEALS.every(([m]) => d[m]);
-      return `<button type="button" class="day ${S.day === i ? "on" : ""} ${ok ? "dot" : ""}" data-a="day" data-v="${i}">
-        <small>${n}</small><b>${dateOf(i).getDate()}</b>
-      </button>`;
-    }).join("")}
   </div>`;
 
   const d = dd(w, S.day);
