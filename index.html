@@ -673,6 +673,8 @@ function saveLocal() {
       menu: S.menu,
       shop: S.shop
     }));
+    localStateRevision++;
+    localChangesPending = true;
     queueSupabaseSave();
   } catch (e) {
     S.msg = "Impossibile salvare nel browser.";
@@ -681,8 +683,12 @@ function saveLocal() {
 
 let supabaseClient = null;
 let supabaseSaveTimer = null;
+let supabaseSaveQueue = Promise.resolve();
 let realtimeChannel = null;
 let authGeneration = 0;
+let localStateRevision = 0;
+let localChangesPending = false;
+const localWriteTimestamps = new Set();
 
 function getSharedState() {
   return {
@@ -708,21 +714,37 @@ function queueSupabaseSave() {
   if (!supabaseClient) return;
   clearTimeout(supabaseSaveTimer);
   supabaseSaveTimer = setTimeout(async () => {
-    const { error } = await supabaseClient
-      .from("app_state")
-      .upsert({
-        id: "shared",
-        data: getSharedState(),
-        updated_at: new Date().toISOString()
-      }, { onConflict: "id" });
-
-    if (error) {
-      console.warn("Errore sincronizzazione Supabase", error);
-      S.msg = "Sincronizzazione sospesa: dati salvati su questo dispositivo.";
-      render();
-    } else {
-      S.msg = "Dati condivisi aggiornati tra i dispositivi 🌿";
+    const revision = localStateRevision;
+    const snapshot = JSON.parse(JSON.stringify(getSharedState()));
+    const updatedAt = new Date().toISOString();
+    const timestamp = Date.parse(updatedAt);
+    localWriteTimestamps.add(timestamp);
+    if (localWriteTimestamps.size > 32) {
+      localWriteTimestamps.delete(localWriteTimestamps.values().next().value);
     }
+
+    supabaseSaveQueue = supabaseSaveQueue.then(async () => {
+      const { error } = await supabaseClient
+        .from("app_state")
+        .upsert({
+          id: "shared",
+          data: snapshot,
+          updated_at: updatedAt
+        }, { onConflict: "id" });
+
+      if (error) throw error;
+      if (revision === localStateRevision) {
+        localChangesPending = false;
+        S.msg = "Dati condivisi aggiornati tra i dispositivi 🌿";
+      }
+    }).catch(error => {
+      localWriteTimestamps.delete(timestamp);
+      console.warn("Errore sincronizzazione Supabase", error);
+      if (revision === localStateRevision) {
+        S.msg = "Sincronizzazione sospesa: dati salvati su questo dispositivo.";
+        render();
+      }
+    });
   }, 350);
 }
 
@@ -761,6 +783,12 @@ async function initSupabaseSync() {
       filter: "id=eq.shared"
     }, payload => {
       if (!S.authenticated || !payload.new?.data) return;
+      const updatedAt = Date.parse(payload.new.updated_at);
+      if (localWriteTimestamps.has(updatedAt)) {
+        localWriteTimestamps.delete(updatedAt);
+        return;
+      }
+      if (localChangesPending) return;
       applySharedState(payload.new.data);
       render();
     })
