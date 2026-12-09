@@ -2145,8 +2145,6 @@ function shopCalc() {
       if (pl.run) {
         for (let r = 0; r < (d.run || 0); r++) add(pl.run[r % 4]);
       }
-      if (d.ci) add(["Cioccolato fondente", 10, "g"]);
-      if (d.dol) add(["Dolcino", 50, "g"]);
     }
   }
   return { out, days };
