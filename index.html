@@ -192,6 +192,7 @@
       background: var(--t1);
     }
     .m-spu .ic { background: var(--t2); }
+    .m-mer .ic { background: var(--t1); }
     .m-pra .ic { background: var(--t3); }
     .m-cen .ic { background: var(--t4); }
 
@@ -617,6 +618,9 @@ const FP = {
   run: [FRU, A("Cereali", 20), A("Frutta secca", 10), A("Secondo a scelta", 0.5, "porz.")]
 };
 
+MP.meals.mer = MP.meals.spu;
+FP.meals.mer = FP.meals.spu;
+
 const dateOf = i => {
   const t = new Date();
   t.setHours(0, 0, 0, 0);
@@ -624,7 +628,7 @@ const dateOf = i => {
   return t;
 };
 
-const MEALS = [["col", "Colazione"], ["spu", "Spuntino"], ["pra", "Pranzo"], ["cen", "Cena"]];
+const MEALS = [["col", "Colazione"], ["spu", "Spuntino"], ["pra", "Pranzo"], ["mer", "Merenda"], ["cen", "Cena"]];
 const FULL = ["Lunedì", "Martedì", "Mercoledì", "Giovedì", "Venerdì", "Sabato", "Domenica"];
 const SH = ["Lun", "Mar", "Mer", "Gio", "Ven", "Sab", "Dom"];
 const LBL = {
@@ -642,7 +646,7 @@ const LBL = {
   carner: "Carne rossa",
   legumi: "Legumi"
 };
-const IC = { col: "🍙", spu: "🍓", pra: "🍱", cen: "🍵" };
+const IC = { col: "🍙", spu: "🍓", pra: "🍱", mer: "🍎", cen: "🍵" };
 
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const iso = d => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
