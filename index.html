@@ -1923,44 +1923,54 @@ function menuView() {
   </div>`;
   h += `</div>`;
 
-  const needsMax = { cereali: 0, secondo: 0, grassi: 0, frutta: 0, verdura: 0 };
+  const dailyPlanMax = w === "m"
+    ? { cereali: 250, secondo: 3.5, grassi: 50, frutta: 3, verdura: 2 }
+    : { cereali: 270, secondo: 3.5, grassi: 40, frutta: 3, verdura: 2 };
+  const selectedMax = { cereali: 0, secondo: 0, grassi: 0, frutta: 0, verdura: 0 };
   for (const [meal] of MEALS) {
     const optionId = d[meal];
     const op = optionId && byId(pl.meals[meal], optionId);
     if (!op || op.k === "pf") continue;
     const items = composedMealItems(op, meal, d, pl);
-    needsMax.cereali += starchEquivalent(items);
-    needsMax.grassi += items.reduce((sum, item) => {
+    selectedMax.cereali += starchEquivalent(items);
+    selectedMax.grassi += items.reduce((sum, item) => {
       if (!isFatItem(item)) return sum;
       return sum + item[1];
     }, 0);
     if (meal === "pra" || meal === "cen") {
-      if (items.some(isProteinItem) && op.k !== "pf") needsMax.secondo += 1;
-      if (!items.some(isFatItem)) needsMax.grassi += pl.oil || 15;
+      if (items.some(isProteinItem) && op.k !== "pf") selectedMax.secondo += 1;
+      if (!items.some(isFatItem)) selectedMax.grassi += pl.oil || 15;
     }
-    if (meal === "col" && items.some(item => /^Secondo a scelta/.test(item[0]))) needsMax.secondo += 1;
-    if ((meal === "spu" || meal === "mer") && items.some(item => /^Secondo a scelta/.test(item[0]))) needsMax.secondo += 0.5;
-    needsMax.frutta += items.reduce((sum, item) => isFruitItem(item) ? sum + item[1] / 175 : sum, 0);
-    if (meal === "pra" || meal === "cen") needsMax.verdura += 1;
+    if (meal === "col" && items.some(item => /^Secondo a scelta/.test(item[0]))) selectedMax.secondo += 1;
+    if ((meal === "spu" || meal === "mer") && items.some(item => /^Secondo a scelta/.test(item[0]))) selectedMax.secondo += 0.5;
+    selectedMax.frutta += items.reduce((sum, item) => isFruitItem(item) ? sum + item[1] / 175 : sum, 0);
+    if (meal === "pra" || meal === "cen") selectedMax.verdura += 1;
   }
   if (d.run && pl.run) {
     const km = Math.max(0, Number(d.run) || 0);
-    needsMax.frutta += km;
-    needsMax.cereali += km * 20;
-    needsMax.grassi += km * 10;
-    needsMax.secondo += km * 0.5;
+    selectedMax.frutta += km;
+    selectedMax.cereali += km * 20;
+    selectedMax.grassi += km * 10;
+    selectedMax.secondo += km * 0.5;
   }
   if (d.cfOn || d.cyc) {
-    needsMax.frutta += 1;
-    needsMax.cereali += w === "m" ? 60 : 90;
-    needsMax.grassi += w === "m" ? 10 : 15;
-    needsMax.secondo += w === "m" ? 1 : 1.5;
+    selectedMax.frutta += 1;
+    selectedMax.cereali += w === "m" ? 60 : 90;
+    selectedMax.grassi += w === "m" ? 10 : 15;
+    selectedMax.secondo += w === "m" ? 1 : 1.5;
   }
-  needsMax.cereali = roundUpToTen(needsMax.cereali);
-  needsMax.grassi = roundUpToTen(needsMax.grassi);
-  needsMax.frutta = Math.round(needsMax.frutta * 2) / 2;
-  needsMax.frutta = Math.min(3, needsMax.frutta);
-  needsMax.verdura = Math.min(2, needsMax.verdura);
+  selectedMax.cereali = roundUpToTen(selectedMax.cereali);
+  selectedMax.grassi = roundUpToTen(selectedMax.grassi);
+  selectedMax.frutta = Math.round(selectedMax.frutta * 2) / 2;
+  selectedMax.frutta = Math.min(3, selectedMax.frutta);
+  selectedMax.verdura = Math.min(2, selectedMax.verdura);
+  const needsMax = {
+    cereali: Math.max(dailyPlanMax.cereali, selectedMax.cereali),
+    secondo: Math.max(dailyPlanMax.secondo, selectedMax.secondo),
+    grassi: Math.max(dailyPlanMax.grassi, selectedMax.grassi),
+    frutta: Math.max(dailyPlanMax.frutta, selectedMax.frutta),
+    verdura: Math.max(dailyPlanMax.verdura, selectedMax.verdura)
+  };
 
   d.needs = d.needs || {};
   const needsLabels = [
@@ -1973,7 +1983,7 @@ function menuView() {
   h += `<section class="daily-needs" aria-labelledby="daily-needs-title">
     <div class="daily-needs-heading">
       <span aria-hidden="true">◷</span>
-      <span><b id="daily-needs-title">Fabbisogno giornaliero</b><small>Massimo disponibile dai pasti pianificati</small></span>
+      <span><b id="daily-needs-title">Fabbisogno giornaliero</b><small>Massimo giornaliero del piano</small></span>
     </div>
     <div class="daily-needs-grid">
       ${needsLabels.map(([key, label, max, unit]) => {
