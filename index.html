@@ -2322,7 +2322,9 @@ function menuView() {
     if (d.cfFruit !== "none") consumed.frutta += 175;
     consumed.cereali += composedCereals + (quick ? 30 : 0);
     consumed.grassi += w === "m" ? 10 : 15;
-    consumed.secondo += w === "m" ? 1 : 1.5;
+    const baseSecond = w === "m" ? (quick ? 0.5 : 1) : (quick ? 1 : 1.5);
+    const chosenSecond = d.cfSecond ? baseSecond : 0;
+    consumed.secondo += (quick ? 0.5 : 0) + chosenSecond;
   }
 
   for (const exItem of (d.ex || [])) {
