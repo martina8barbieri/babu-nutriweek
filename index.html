@@ -776,6 +776,21 @@
     .meal-compose-toggle { justify-self: start; }
     .composer-close { background: var(--design-card) !important; }
     .composer-note { color: var(--design-muted); }
+    .composer-mode { display: grid; gap: 8px; }
+    .composer-mode label { display: grid; gap: 5px; }
+    .free-group { display: grid; gap: 7px; padding: 9px; border: 1px solid var(--design-line); border-radius: 12px; background: #eff2e9; }
+    .free-group-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+    .free-group-heading b { color: var(--design-ink); font-size: .78rem; }
+    .free-group-heading small { color: var(--design-muted); font-size: .68rem; }
+    .free-coverage { position: relative; height: 5px; border-radius: 999px; background: #d5ded0; overflow: hidden; }
+    .free-coverage i { display: block; height: 100%; width: var(--coverage); background: #327052; }
+    .free-coverage.low i { background: #ac752a; }
+    .free-coverage.over i { background: #b43131; }
+    .free-item { display: grid; grid-template-columns: minmax(120px, 1.5fr) repeat(2, minmax(70px, .7fr)) 30px; align-items: end; gap: 5px; }
+    .free-item label { display: grid; gap: 3px; font-size: .68rem; }
+    .free-item input, .free-item select { width: 100%; min-width: 0; }
+    .free-remove { width: 30px; height: 30px; padding: 0; }
+    .free-add { justify-self: start; }
     .breakfast-builder { display: grid; gap: 8px; }
     .breakfast-line { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px; padding: 7px 8px; border: 1px solid var(--design-line); border-radius: 14px; background: #eff2e9; }
     .breakfast-line > span { color: var(--design-ink); font-size: .75rem; font-weight: 700; }
@@ -925,6 +940,9 @@
       .need-name { font-size: .65rem; }
       .need-count { font-size: .75rem; }
       .breakfast-line { gap: 5px; }
+      .free-item { grid-template-columns: minmax(0, 1fr) minmax(70px, .7fr) 30px; }
+      .free-item label:first-of-type { grid-column: 1; }
+      .free-item label:last-of-type { grid-column: 2; }
       .main-panel { padding: 10px 19px calc(88px + env(safe-area-inset-bottom, 0px)); }
       .topbar { gap: 15px; margin-bottom: 16px; }
       .brand-inline { font-family: "DM Serif Display", Georgia, serif; font-size: 1.05rem; }
@@ -1043,7 +1061,7 @@ const FF = A("Formaggio fresco", 110);
 const FS = A("Formaggio stagionato", 50);
 const SE = A("Seitan", 95);
 const UP = A("Prodotto ultra-processato", 50);
-const FRU = A("Frutta fresca", 175);
+const FRU = A("Frutta fresca di stagione", 175);
 const SEC = A("Secondo a scelta", 1, "porz.");
 const LAT = A("Latte vaccino", 250, "ml");
 const CFS = q => A("Crema di frutta secca", q);
@@ -1073,7 +1091,8 @@ const MP = {
       o("s5", "altro", CRK(17), A("Olive denocciolate", 30)),
       o("s6", "altro", CRK(35)),
       o("s7", "altro", A("Barretta", 40)),
-      o("s8", "altro", A("Cereali", 20), A("Secondo a scelta", 0.5, "porz."))
+      o("s8", "altro", A("Cereali", 20), A("Secondo a scelta", 0.5, "porz.")),
+      o("s9", "altro", FRU)
     ],
     pra: [
       o("p1", "legumi", CE(60), PA(22), LE(50)),
@@ -1114,7 +1133,7 @@ const PE = A("Pesce fresco o surgelato", 142);
 const CB = A("Carne bianca", 105);
 const CR = A("Carne rossa", 105);
 const CC = A("Crudité", 1, "porz.");
-const FRU2 = A("Frutta fresca", 87);
+const FRU2 = A("Frutta fresca di stagione", 87);
 
 const FP = {
   oil: 20,
@@ -1550,6 +1569,51 @@ const COMPOSE_FRUITS = [
   ["fragole", "Fragole o frutti acquosi"],
   ["frutti-rossi", "Frutti rossi"]
 ];
+const FREE_CEREAL_EQUIVALENTS = {
+  cereali: { label: "Cereali/pasta/riso/orzo/farro/cous cous", factor: 1, unit: "g" },
+  pane: { label: "Pane", factor: 1 / 0.77, unit: "g" },
+  patate: { label: "Patate", factor: 4, unit: "g" },
+  crackers: { label: "Crackers", factor: 1 / 1.14, unit: "g" },
+  wasa: { label: "Wasa", factor: 1 / 12.5, unit: "fette" },
+  gallette: { label: "Gallette di riso", factor: 0.1, unit: "pz" },
+  castagne: { label: "Castagne", factor: 2, unit: "g" },
+  piadina: { label: "Piadina", factor: 1 / 100, unit: "pz" },
+  biscotti: { label: "Biscotti", factor: 1, unit: "g" },
+  "cereali-colazione": { label: "Cereali da colazione", factor: 1, unit: "g" }
+};
+const FREE_SECOND_EQUIVALENTS = {
+  "legumi-secchi": { label: "Legumi secchi", qty: 45, key: "legumi", unit: "g" },
+  "legumi-cotti": { label: "Legumi cotti", qty: 135, key: "legumi", unit: "g" },
+  "pasta-legumi": { label: "Pasta di legumi", qty: 45, key: "legumi", unit: "g" },
+  soia: { label: "Soia disidratata", qty: 35, key: "tofu", unit: "g" },
+  tofu: { label: "Tofu", qty: 95, key: "tofu", unit: "g" },
+  tempeh: { label: "Tempeh", qty: 95, key: "tofu", unit: "g" },
+  seitan: { label: "Seitan", qty: 95, key: "seitan", unit: "g" },
+  burger: { label: "Burger vegetali", qty: 100, key: "burger", unit: "g" },
+  uova: { label: "Uova", qty: 2, key: "uova", unit: "pz" },
+  albume: { label: "Albume", qty: 275, key: "uova", unit: "g" },
+  fresco: { label: "Formaggio fresco", qty: 110, key: "fresco", unit: "g" },
+  stagionato: { label: "Formaggio stagionato", qty: 50, key: "stag", unit: "g" },
+  ultra: { label: "Prodotto ultra-processato", qty: 50, key: "ultra", unit: "g" },
+  pesce: { label: "Pesce fresco o surgelato", qty: 142, key: "pesce", unit: "g" },
+  "carne-bianca": { label: "Carne bianca", qty: 105, key: "carneb", unit: "g" },
+  "carne-rossa": { label: "Carne rossa", qty: 105, key: "carner", unit: "g" }
+};
+const FREE_FAT_EQUIVALENTS = {
+  olio: { label: "Olio extravergine", qty: 10, unit: "g" },
+  "frutta-secca": { label: "Frutta secca", qty: 15, unit: "g" },
+  semi: { label: "Semi", qty: 15, unit: "g" },
+  crema: { label: "Crema di frutta secca", qty: 15, unit: "g" },
+  arachidi: { label: "Burro di arachidi", qty: 10, unit: "g" },
+  avocado: { label: "Avocado", qty: 50, unit: "g" },
+  cocco: { label: "Cocco", qty: 35, unit: "g" }
+};
+const FREE_DAIRY_EQUIVALENTS = {
+  "latte-vaccino": { label: "Latte vaccino", unit: "ml" },
+  "yogurt-vaccino": { label: "Yogurt bianco", unit: "g" },
+  "latte-vegetale": { label: "Latte vegetale", unit: "ml" },
+  "yogurt-vegetale": { label: "Yogurt vegetale bianco", unit: "g" }
+};
 const COMPOSE_PROTEIN_KEYS = Object.fromEntries(COMPOSE_PROTEINS.map(([id,,,,, key]) => [id, key]));
 const isStarchItem = ([name]) => /^(Cereali \(pasta|Cereali$|Cereali da colazione$|Pane$|Patate$|Crackers\b|Biscotti$|Dolce$|Barretta$)/i.test(name);
 const isProteinItem = ([name]) => /^(Legumi secchi|Legumi cotti|Tofu|Tempeh|Uova|Burger|Formaggio fresco|Formaggio stagionato|Seitan|Prodotto ultra-processato|Pesce fresco|Carne bianca|Carne rossa)/i.test(name);
@@ -1567,7 +1631,7 @@ const starchEquivalent = items => items.reduce((sum, item) => {
   if (/^Cereali \(pasta/i.test(name) || name === "Cereali" || name === "Cereali da colazione") return sum + amount;
   if (name === "Pane") return sum + amount * 0.77;
   if (name === "Patate") return sum + amount / 4;
-  if (/^Crackers\b/.test(name)) return sum + amount / 0.65;
+  if (/^Crackers\b/.test(name)) return sum + amount * 1.14;
   if (name === "Biscotti" || name === "Dolce") return sum + amount;
   if (name === "Barretta") return sum + amount / 2;
   return sum;
@@ -1582,7 +1646,7 @@ const starchReplacement = (equivalent, source) => {
     cereali: [roundUpToTen(equivalent), "Cereali (pasta, riso, orzo, farro, cous cous)", "g"],
     pane: [roundUpToTen(equivalent / 0.77), "Pane", "g"],
     patate: [roundUpToTen(equivalent * 4), "Patate", "g"],
-    crackers: [roundUpToTen(equivalent * 0.65), "Crackers", "g"],
+    crackers: [roundUpToTen(equivalent / 1.14), "Crackers", "g"],
     wasa: [equivalent / 50 * 4.5, "Wasa", "fette"],
     gallette: [equivalent / 50 * 5, "Gallette di riso", "pz"],
     castagne: [roundUpToTen(equivalent * 2), "Castagne", "g"],
@@ -1591,103 +1655,120 @@ const starchReplacement = (equivalent, source) => {
   return amounts[source];
 };
 
+const freeMealTemplate = (meal, who, pl) => {
+  if (meal === "col") return { cereali: 50, secondo: 0, grassi: 0, frutta: 175, verdura: 0, latte: 250 };
+  if (meal === "pra" || meal === "cen") return {
+    cereali: meal === "pra" ? (who === "p" ? 100 : 80) : (who === "p" ? 80 : 80),
+    secondo: 1,
+    grassi: pl.oil || (who === "p" ? 20 : 15),
+    frutta: 0,
+    verdura: 1,
+    latte: 0
+  };
+  return {};
+};
+
+const cerealFoodFromName = name => {
+  if (/^Cereali \(pasta|^Cereali$|^Cereali da colazione/.test(name)) return "cereali";
+  if (/^Pane/.test(name)) return "pane";
+  if (/^Patate/.test(name)) return "patate";
+  if (/^Crackers/.test(name)) return "crackers";
+  if (/^Wasa/.test(name)) return "wasa";
+  if (/^Gallette/.test(name)) return "gallette";
+  if (/^Castagne/.test(name)) return "castagne";
+  if (/^Piadina/.test(name)) return "piadina";
+  if (/^Biscotti/.test(name)) return "biscotti";
+  return "cereali";
+};
+
+const secondFoodFromName = name => {
+  for (const [key, meta] of Object.entries(FREE_SECOND_EQUIVALENTS)) {
+    if (name === meta.label || name.startsWith(meta.label)) return key;
+  }
+  if (/Legumi secchi/.test(name)) return "legumi-secchi";
+  if (/Legumi cotti/.test(name)) return "legumi-cotti";
+  if (/Secondo a scelta/.test(name)) return "tofu";
+  return "tofu";
+};
+
+const proposalItemsToFree = (op, meal, who, pl) => {
+  if (!op) return [];
+  const items = [];
+  for (const [name, qty, unit] of op.i) {
+    if (isStarchItem([name])) {
+      const food = cerealFoodFromName(name);
+      items.push({ group: "cereali", food, qty: Number(qty), unit: unit === "pz" ? "pz" : "g", share: 100 });
+    } else if (isProteinItem([name]) || /^Secondo a scelta/.test(name)) {
+      const food = secondFoodFromName(name);
+      const meta = FREE_SECOND_EQUIVALENTS[food];
+      const sharePortions = unit === "porz." ? Number(qty) : 1;
+      items.push({ group: "secondo", food, qty: (meta?.qty || qty) * sharePortions, unit: meta?.unit || unit, portions: sharePortions, key: meta?.key || op.k, share: 100 });
+    } else if (isFatItem([name])) {
+      const food = /^Olio/.test(name) ? "olio" : /Burro/.test(name) ? "arachidi" : /Crema/.test(name) ? "crema" : /Frutta secca|Semi/.test(name) ? "frutta-secca" : "olio";
+      items.push({ group: "grassi", food, qty: Number(qty), unit: "g", share: 100 });
+    } else if (isDairyItem([name])) {
+      const food = /Yogurt.*vegetale/.test(name) ? "yogurt-vegetale" : /Yogurt/.test(name) ? "yogurt-vaccino" : /vegetale/.test(name) ? "latte-vegetale" : "latte-vaccino";
+      items.push({ group: "latte-yogurt", food, qty: Number(qty), unit, share: 100 });
+    } else if (/Miele/.test(name)) {
+      items.push({ group: "miele-marmellata", food: "miele", qty: Number(qty), unit: "g", share: 100 });
+    } else if (/Marmellata/.test(name)) {
+      items.push({ group: "miele-marmellata", food: "marmellata", qty: Number(qty), unit: "g", share: 100 });
+    } else if (isFruitItem([name])) {
+      items.push({ group: "frutta", food: "stagione", qty: Number(qty), unit: "g", share: 100 });
+    }
+  }
+  if (meal === "pra" || meal === "cen") {
+    items.push({ group: "verdura", food: "stagione", qty: 1, unit: "porz.", share: 100 });
+    if (!items.some(item => item.group === "grassi")) items.push({ group: "grassi", food: "olio", qty: pl.oil || 15, unit: "g", share: 100 });
+  }
+  return items;
+};
+
+const migrateFreeConfig = (d, meal, op, who, pl) => {
+  d.composition = d.composition || {};
+  if (!d.composition[meal] || d.composition[meal].items) {
+    if (d.composition[meal]?.items) return d.composition[meal];
+  }
+  if (d.composition[meal] && !d.composition[meal].items) delete d.composition[meal];
+  const base = op?.id || null;
+  const config = { base, items: op ? proposalItemsToFree(op, meal, who, pl) : [] };
+  d.composition[meal] = config;
+  return config;
+};
+
+const freeConfig = (d, meal, op, who, pl) => {
+  d.composition = d.composition || {};
+  if (d.composition[meal]?.items) return d.composition[meal];
+  return migrateFreeConfig(d, meal, op, who, pl);
+};
+
 function composedMealItems(op, meal, d, pl) {
-  const state = composedState(d, meal);
-  let items = op.i.map(item => [...item]);
-
-  if (meal === "col") {
-    if (state.cerealGrams !== undefined) {
-      items = items.filter(item => !isStarchItem(item));
-      if (Number(state.cerealGrams) > 0) items.push(["Cereali da colazione", Number(state.cerealGrams), "g"]);
-    }
-    if (state.fruitGrams !== undefined) {
-      items = items.filter(item => !isFruitItem(item));
-      if (Number(state.fruitGrams) > 0) items.push(["Frutta fresca di stagione", Number(state.fruitGrams), "g"]);
-    }
-    const dairyKeys = [
-      ["breakfastMilkVaccino", "Latte vaccino", "ml"],
-      ["breakfastYogurtVaccino", "Yogurt vaccino", "g"],
-      ["breakfastMilkVegetale", "Latte vegetale", "ml"],
-      ["breakfastYogurtVegetale", "Yogurt vegetale", "g"]
-    ];
-    if (dairyKeys.some(([key]) => state[key] !== undefined)) {
-      items = items.filter(item => !isDairyItem(item));
-      dairyKeys.forEach(([key, name, unit]) => {
-        if (Number(state[key]) > 0) items.push([name, Number(state[key]), unit]);
-      });
-    }
-    if (state.honeyGrams !== undefined || state.jamGrams !== undefined) {
-      items = items.filter(item => !/^Marmellata o miele|^Miele|^Marmellata/.test(item[0]));
-      if (Number(state.honeyGrams) > 0) items.push(["Miele", Number(state.honeyGrams), "g"]);
-      if (Number(state.jamGrams) > 0) items.push(["Marmellata", Number(state.jamGrams), "g"]);
-    }
-    if (state.peanutButterGrams !== undefined || state.oilGrams !== undefined || state.nutsGrams !== undefined) {
-      items = items.filter(item => !isFatItem(item));
-      if (Number(state.peanutButterGrams) > 0) items.push(["Burro di arachidi", Number(state.peanutButterGrams), "g"]);
-      if (Number(state.oilGrams) > 0) items.push(["Olio extravergine", Number(state.oilGrams), "g"]);
-      if (Number(state.nutsGrams) > 0) items.push(["Frutta secca", Number(state.nutsGrams), "g"]);
+  const config = d.composition?.[meal];
+  if (!config?.items) return op ? op.i.map(item => [...item]) : [];
+  const output = [];
+  for (const item of config.items) {
+    if (item.qty <= 0) continue;
+    if (item.group === "cereali") {
+      const meta = FREE_CEREAL_EQUIVALENTS[item.food];
+      output.push([meta?.label || item.food, Number(item.qty), item.unit || "g"]);
+    } else if (item.group === "secondo") {
+      const meta = FREE_SECOND_EQUIVALENTS[item.food];
+      output.push([meta?.label || item.food, Number(item.qty), item.unit || meta?.unit || "g"]);
+    } else if (item.group === "grassi") {
+      const meta = FREE_FAT_EQUIVALENTS[item.food];
+      output.push([meta?.label || item.food, Number(item.qty), "g"]);
+    } else if (item.group === "latte-yogurt") {
+      const meta = FREE_DAIRY_EQUIVALENTS[item.food];
+      output.push([meta?.label || item.food, Number(item.qty), item.unit || meta?.unit || "g"]);
+    } else if (item.group === "miele-marmellata") {
+      output.push([item.food === "miele" ? "Miele" : "Marmellata", Number(item.qty), "g"]);
+    } else if (item.group === "frutta") {
+      output.push(["Frutta fresca di stagione", Number(item.qty), "g"]);
+    } else if (item.group === "verdura") {
+      output.push(["Verdura di stagione", 1, "porz."]);
     }
   }
-
-
-  if (state.carb && state.carb !== "piano") {
-    const equivalent = starchEquivalent(items);
-    items = items.filter(item => !isStarchItem(item));
-    const replacement = starchReplacement(equivalent, state.carb);
-    if (replacement && equivalent > 0) items.push([replacement[1], replacement[0], replacement[2]]);
-  }
-
-  if (state.protein1 && (state.protein1 !== "piano" || state.protein2)) {
-    const split = state.protein2 ? Math.max(0, Math.min(1, Number(state.protein1Fraction) || 0.5)) : 1;
-    const secondShare = state.protein2 ? 1 - split : 0;
-    const originalProteins = items.filter(isProteinItem);
-    items = items.filter(item => !isProteinItem(item));
-    const addProtein = (source, share) => {
-      if (!source || share <= 0) return;
-      if (source === "piano") {
-        items.push(...originalProteins.map(([name, amount, unit]) => [name, amount * share, unit]));
-        return;
-      }
-      const option = COMPOSE_PROTEINS.find(([id]) => id === source);
-      if (option) items.push([option[2], option[3] * share, option[4]]);
-    };
-    addProtein(state.protein1, split);
-    addProtein(state.protein2, secondShare);
-  }
-
-  if (state.fat && state.fat !== "piano") {
-    const itemFatUnits = items.reduce((sum, item) => {
-      if (!isFatItem(item)) return sum;
-      return sum + item[1] / (/^Olio o frutta secca/.test(item[0]) ? 10 : 15);
-    }, 0);
-    const fatUnits = itemFatUnits || ((meal === "pra" || meal === "cen") && op.k !== "pf" ? (pl.oil || 15) / 10 : 0);
-    items = items.filter(item => !isFatItem(item));
-    const option = COMPOSE_FATS.find(([id]) => id === state.fat);
-    if (option && fatUnits > 0) items.push([option[2], fatUnits * option[3], option[4]]);
-  }
-
-  if (state.dairy && state.dairy !== "piano") {
-    items = items.map(item => {
-      if (!isDairyItem(item)) return item;
-      const replacements = {
-        "latte-vaccino": ["Latte vaccino", "ml"],
-        "yogurt-vaccino": ["Yogurt bianco", "g"],
-        "latte-vegetale": ["Latte vegetale", "ml"],
-        "yogurt-vegetale": ["Yogurt vegetale bianco", "g"]
-      };
-      const replacement = replacements[state.dairy];
-      return replacement ? [replacement[0], item[1], replacement[1]] : item;
-    });
-  }
-
-  if (state.fruit && state.fruit !== "piano") {
-    const fruit = COMPOSE_FRUITS.find(([id]) => id === state.fruit);
-    if (fruit) items = items.map(item => isFruitItem(item) ? [fruit[1], item[1], item[2]] : item);
-  }
-
-  return items.map(([name, amount, unit]) =>
-    [name, unit === "g" ? roundUpToTen(amount) : amount, unit]
-  );
+  return output;
 }
 
 const mealDescription = (op, meal, d, pl) => {
@@ -1720,22 +1801,16 @@ function counts(w, pl) {
     for (const x of ["ci", "dol", "al"]) {
       if (d[x]) c[x] = (c[x] || 0) + 1;
     }
-    for (const [m] of MEALS) {
-      if (composedState(d, m).carb === "piadina") c.piadina = (c.piadina || 0) + 1;
-    }
     for (const m of ["pra", "cen"]) {
       const op = d[m] && byId(pl.meals[m], d[m]);
       if (!op) continue;
-      const state = composedState(d, m);
-      if (state.protein1 && (state.protein1 !== "piano" || state.protein2)) {
-        const firstShare = state.protein2 ? Math.max(0, Math.min(1, Number(state.protein1Fraction) || 0.5)) : 1;
-        const secondShare = state.protein2 ? 1 - firstShare : 0;
-        const firstKey = state.protein1 === "piano" ? op.k : COMPOSE_PROTEIN_KEYS[state.protein1];
-        const secondKey = COMPOSE_PROTEIN_KEYS[state.protein2];
-        if (firstKey) c[firstKey] = (c[firstKey] || 0) + firstShare;
-        if (secondKey && secondShare > 0) c[secondKey] = (c[secondKey] || 0) + secondShare;
-      } else {
-        c[op.k] = (c[op.k] || 0) + 1;
+      const config = freeConfig(d, m, op, w, pl);
+      for (const item of config.items) {
+        if (item.group === "secondo") {
+          const key = item.key || FREE_SECOND_EQUIVALENTS[item.food]?.key || op.k;
+          c[key] = (c[key] || 0) + (Number(item.portions) || 1);
+        }
+        if (item.group === "cereali" && item.food === "piadina") c.piadina = (c.piadina || 0) + (Number(item.qty) || 0);
       }
     }
   }
@@ -1754,7 +1829,7 @@ function sel(list, cur, pl, cnt, field) {
   </select>`;
 }
 
-function mealComposer(meal, op, d, who, pl) {
+function mealComposerLegacy(meal, op, d, who, pl) {
   const state = composedState(d, meal);
   const components = [];
   const makeSelect = (group, value, options) => `<select data-a="compose" data-m="${meal}" data-group="${group}">
@@ -1882,6 +1957,175 @@ function mealComposer(meal, op, d, who, pl) {
       <button type="button" class="btn composer-close" data-a="toggleComposer" data-m="${meal}">Chiudi compositore</button>
     </div>
   </div>`;
+}
+
+const FREE_CATALOG_LABELS = {
+  cereali: FREE_CEREAL_EQUIVALENTS,
+  secondo: FREE_SECOND_EQUIVALENTS,
+  grassi: FREE_FAT_EQUIVALENTS,
+  "latte-yogurt": FREE_DAIRY_EQUIVALENTS,
+  "miele-marmellata": { miele: { label: "Miele", unit: "g" }, marmellata: { label: "Marmellata", unit: "g" } },
+  frutta: { stagione: { label: "Frutta fresca di stagione", unit: "g" } },
+  verdura: { stagione: { label: "Verdura di stagione", unit: "porz." } }
+};
+
+const freeTargetForGroup = (group, meal, who, pl, op) => {
+  if (group === "cereali") {
+    if (meal === "col") return 50;
+    if (meal === "pra") return who === "p" ? 100 : 80;
+    if (meal === "cen") return who === "p" ? 80 : 80;
+  }
+  if (group === "secondo") return 1;
+  if (group === "grassi") return (meal === "pra" || meal === "cen") ? (pl.oil || (who === "p" ? 20 : 15)) : 0;
+  if (group === "latte-yogurt") return meal === "col" ? 250 : 0;
+  if (group === "frutta") return meal === "col" ? 175 : 0;
+  if (group === "verdura") return (meal === "pra" || meal === "cen") ? 1 : 0;
+  return 0;
+};
+
+const cerealEquivalentFromItem = item => {
+  if (item.group !== "cereali") return 0;
+  const qty = Number(item.qty) || 0;
+  if (item.food === "pane") return qty * 0.77;
+  if (item.food === "patate") return qty * 0.25;
+  if (item.food === "crackers") return qty * 1.14;
+  if (item.food === "wasa") return qty * 50;
+  if (item.food === "gallette") return qty * 10;
+  if (item.food === "castagne") return qty * 0.5;
+  if (item.food === "piadina") return qty * 100;
+  return qty;
+};
+
+const freeCoverage = (config, meal, who, pl) => {
+  const coverage = {};
+  for (const group of ["cereali", "secondo", "grassi", "latte-yogurt", "miele-marmellata", "frutta", "verdura"]) {
+    const target = freeTargetForGroup(group, meal, who, pl);
+    let actual = 0;
+    for (const item of config.items.filter(x => x.group === group)) {
+      if (group === "cereali") actual += cerealEquivalentFromItem(item);
+      else if (group === "secondo") actual += Number(item.portions) || 0;
+      else actual += Number(item.qty) || 0;
+    }
+    if (target > 0) coverage[group] = target ? actual / target * 100 : 0;
+  }
+  return coverage;
+};
+
+function freeSplitItems(config, meal, who, pl) {
+  const targetByGroup = {};
+  for (const group of ["cereali", "secondo", "grassi", "latte-yogurt", "frutta", "verdura"]) {
+    targetByGroup[group] = freeTargetForGroup(group, meal, who, pl);
+  }
+  for (const group of Object.keys(targetByGroup)) {
+    const items = config.items.filter(item => item.group === group);
+    if (!items.length) continue;
+    const totalShare = items.reduce((sum, item) => sum + (Number(item.share) || 100), 0) || 100;
+    items.forEach(item => {
+      item.share = item.share === undefined ? 100 : Number(item.share);
+      const share = item.share / totalShare;
+      if (group === "cereali") {
+        const target = targetByGroup[group];
+        if (item.food === "pane") item.qty = Number((target * share / 0.77).toFixed(1));
+        else if (item.food === "patate") item.qty = Number((target * share / 0.25).toFixed(1));
+        else if (item.food === "crackers") item.qty = Number((target * share / 1.14).toFixed(1));
+        else if (item.food === "wasa") item.qty = Number((target * share / 50).toFixed(1));
+        else if (item.food === "gallette") item.qty = Number((target * share / 10).toFixed(1));
+        else if (item.food === "castagne") item.qty = Number((target * share / 0.5).toFixed(1));
+        else if (item.food === "piadina") item.qty = Number((target * share / 100).toFixed(2));
+        else item.qty = Number((target * share).toFixed(1));
+        item.unit = ["wasa", "gallette", "piadina"].includes(item.food) ? (item.food === "wasa" ? "fette" : "pz") : "g";
+      } else if (group === "secondo") {
+        const meta = FREE_SECOND_EQUIVALENTS[item.food];
+        item.portions = share;
+        item.qty = Number(((targetByGroup[group] * share) * (meta?.qty || 95)).toFixed(1));
+        item.unit = meta?.unit || "g";
+        item.key = meta?.key || "altro";
+      } else if (group === "grassi") {
+        const meta = FREE_FAT_EQUIVALENTS[item.food];
+        item.qty = Number((targetByGroup[group] * share).toFixed(1));
+        item.unit = "g";
+      } else if (group === "latte-yogurt") {
+        item.qty = Number((targetByGroup[group] * share).toFixed(0));
+        item.unit = FREE_DAIRY_EQUIVALENTS[item.food]?.unit || "ml";
+      } else if (group === "frutta") {
+        item.qty = Number((targetByGroup[group] * share).toFixed(0));
+        item.unit = "g";
+      } else if (group === "verdura") {
+        item.qty = targetByGroup[group];
+        item.unit = "porz.";
+      }
+    });
+  }
+  return config;
+}
+
+function mealComposer(meal, op, d, who, pl) {
+  if (!["col", "pra", "cen"].includes(meal)) return "";
+  const config = freeConfig(d, meal, op, who, pl);
+  const coverage = freeCoverage(config, meal, who, pl);
+  const groupLabels = {
+    cereali: "Cereali",
+    secondo: "Secondo",
+    grassi: "Grassi",
+    "latte-yogurt": "Latte e yogurt",
+    "miele-marmellata": "Miele e marmellata",
+    frutta: "Frutta",
+    verdura: "Verdura"
+  };
+  const groups = meal === "col"
+    ? ["cereali", "secondo", "grassi", "latte-yogurt", "miele-marmellata", "frutta"]
+    : meal === "pra"
+      ? ["cereali", "secondo", "grassi", "frutta", "verdura"]
+      : ["cereali", "secondo", "grassi", "frutta", "verdura"];
+
+  let html = `<div class="meal-composer">
+    <div class="composer-heading"><b>Configuratore del pasto</b><small>Proposta del piano o composizione libera</small></div>
+    <div class="composer-mode">
+      <label>Scegli una proposta del piano
+        <select data-a="freeProposal" data-m="${meal}">
+          <option value="">— scegli proposta —</option>
+          ${pl.meals[meal].map(option => `<option value="${esc(option.id)}" ${config.base === option.id ? "selected" : ""}>${esc(lab(option))}</option>`).join("")}
+        </select>
+      </label>
+      <button type="button" class="btn" data-a="freeZero" data-m="${meal}">Componi da zero</button>
+      ${config.base ? `<button type="button" class="btn" data-a="freeReset" data-m="${meal}">Ripristina proposta del piano</button>` : ""}
+    </div>`;
+
+  for (const group of groups) {
+    if (group === "miele-marmellata" && meal !== "col") continue;
+    if (group === "latte-yogurt" && meal !== "col") continue;
+    const items = config.items.filter(item => item.group === group);
+    const target = freeTargetForGroup(group, meal, who, pl);
+    const pct = coverage[group];
+    const coverageClass = pct === undefined ? "" : pct < 90 ? "low" : pct > 110 ? "over" : "ok";
+    const catalog = FREE_CATALOG_LABELS[group] || {};
+    html += `<section class="free-group">
+      <div class="free-group-heading">
+        <b>${esc(groupLabels[group])}</b>
+        ${target > 0 ? `<small>Quota target: ${group === "secondo" ? target + " porzione" : target + " " + (group === "verdura" ? "porzione" : "g")}</small>` : ""}
+      </div>
+      ${target > 0 ? `<span class="free-coverage ${coverageClass}" style="--coverage:${Math.min(100, pct || 0)}%"><i></i></span>` : ""}`;
+    for (let i = 0; i < items.length; i++) {
+      const item = items[i];
+      const meta = catalog[item.food] || {};
+      html += `<div class="free-item">
+        <select data-a="freeFood" data-m="${meal}" data-group="${group}" data-index="${i}">
+          ${Object.entries(catalog).map(([food, info]) => `<option value="${esc(food)}" ${item.food === food ? "selected" : ""}>${esc(info.label)}</option>`).join("")}
+        </select>
+        ${group === "secondo"
+          ? `<label>Porzioni <input type="number" min="0" max="5" step="0.25" value="${esc(item.portions ?? item.qty)}" data-a="freeQty" data-m="${meal}" data-index="${i}" data-field="portions"></label>`
+          : group === "verdura"
+            ? `<b>1 porzione</b>`
+            : `<label>Quantità <input type="number" min="0" step="5" value="${esc(item.qty)}" data-a="freeQty" data-m="${meal}" data-index="${i}" data-field="qty"> ${esc(item.unit || "g")}</label>`}
+        <label>% <input type="number" min="0" max="100" step="5" value="${esc(item.share ?? 100)}" data-a="freeQty" data-m="${meal}" data-index="${i}" data-field="share"></label>
+        <button type="button" class="btn free-remove" data-a="freeRemove" data-m="${meal}" data-index="${i}" aria-label="Rimuovi alimento">×</button>
+      </div>`;
+    }
+    html += `<button type="button" class="btn free-add" data-a="freeAdd" data-m="${meal}" data-group="${group}">＋ Aggiungi alimento</button>
+    </section>`;
+  }
+  html += `<div class="composer-actions"><button type="button" class="btn" data-a="toggleComposer" data-m="${meal}">Chiudi compositore</button></div></div>`;
+  return html;
 }
 
 function changeWeek(delta) {
@@ -2261,9 +2505,9 @@ function menuView() {
       </summary>
       <div class="meal-content">
         ${sel(pl.meals[m], cur, pl, cnt, m)}
-        ${op && op.k !== "pf" ? composerIsOpen
-          ? mealComposer(m, op, d, w, pl)
-          : `<button type="button" class="btn meal-compose-toggle" data-a="toggleComposer" data-m="${m}">＋ Componi o sostituisci ingredienti</button>`
+        ${["col", "pra", "cen"].includes(m) ? composerIsOpen
+          ? mealComposer(m, op || null, d, w, pl)
+          : `<button type="button" class="btn meal-compose-toggle" data-a="toggleComposer" data-m="${m}">＋ Configura pasto con ingredienti liberi</button>`
           : ""}
       </div>`;
     meal += `</details>`;
@@ -2706,6 +2950,56 @@ document.addEventListener("click", async e => {
     }
     saveLocal();
   }
+  else if (a === "freeZero") {
+    const d = dd(S.who, S.day);
+    d.composition = d.composition || {};
+    d.composition[b.dataset.m] = { base: null, items: [] };
+    saveLocal();
+  }
+  else if (a === "freeReset") {
+    const d = dd(S.who, S.day);
+    const meal = b.dataset.m;
+    const pl = getPlan(S.who);
+    const op = d[meal] && byId(pl.meals[meal], d[meal]);
+    d.composition = d.composition || {};
+    d.composition[meal] = op
+      ? { base: op.id, items: proposalItemsToFree(op, meal, S.who, pl) }
+      : { base: null, items: [] };
+    saveLocal();
+  }
+  else if (a === "freeAdd") {
+    const d = dd(S.who, S.day);
+    const meal = b.dataset.m;
+    const pl = getPlan(S.who);
+    const op = d[meal] && byId(pl.meals[meal], d[meal]);
+    d.composition = d.composition || {};
+    const config = d.composition[meal]?.items ? d.composition[meal] : migrateFreeConfig(d, meal, op, S.who, pl);
+    const group = b.dataset.group;
+    const catalog = FREE_CATALOG_LABELS[group] || {};
+    const food = Object.keys(catalog)[0];
+    const meta = catalog[food] || {};
+    config.items.push({
+      group,
+      food,
+      qty: group === "verdura" ? 1 : 0,
+      unit: meta.unit || "g",
+      share: 100,
+      portions: group === "secondo" ? 1 : undefined,
+      key: group === "secondo" ? FREE_SECOND_EQUIVALENTS[food]?.key : undefined
+    });
+    freeSplitItems(config, meal, S.who, pl);
+    saveLocal();
+  }
+  else if (a === "freeRemove") {
+    const d = dd(S.who, S.day);
+    const meal = b.dataset.m;
+    const config = d.composition?.[meal];
+    if (config?.items) {
+      config.items.splice(Number(b.dataset.index), 1);
+      freeSplitItems(config, meal, S.who, getPlan(S.who));
+      saveLocal();
+    }
+  }
   else if (a === "breakfastStep") {
     const d = dd(S.who, S.day);
     d.composition = d.composition || {};
@@ -2867,6 +3161,57 @@ document.addEventListener("change", e => {
     if (d.composition) {
       delete d.composition[t.dataset.m];
       if (!Object.keys(d.composition).length) delete d.composition;
+    }
+  }
+  else if (a === "freeProposal") {
+    const d = dd(w, S.day);
+    const meal = t.dataset.m;
+    const pl = getPlan(w);
+    if (!t.value) {
+      d.composition = d.composition || {};
+      d.composition[meal] = { base: null, items: [] };
+      delete d[meal];
+    } else {
+      d[meal] = t.value;
+      const op = byId(pl.meals[meal], t.value);
+      d.composition = d.composition || {};
+      d.composition[meal] = { base: t.value, items: proposalItemsToFree(op, meal, w, pl) };
+    }
+  }
+  else if (a === "freeFood") {
+    const d = dd(w, S.day);
+    const meal = t.dataset.m;
+    const config = d.composition?.[meal];
+    if (!config?.items) return;
+    const item = config.items[Number(t.dataset.index)];
+    if (!item) return;
+    item.food = t.value;
+    if (item.group === "secondo") {
+      const meta = FREE_SECOND_EQUIVALENTS[t.value];
+      item.key = meta?.key || "altro";
+      item.unit = meta?.unit || "g";
+    } else if (item.group === "cereali") {
+      item.unit = ["wasa", "gallette", "piadina"].includes(t.value) ? (t.value === "wasa" ? "fette" : "pz") : "g";
+    }
+    freeSplitItems(config, meal, w, getPlan(w));
+  }
+  else if (a === "freeQty") {
+    const d = dd(w, S.day);
+    const meal = t.dataset.m;
+    const config = d.composition?.[meal];
+    if (!config?.items) return;
+    const item = config.items[Number(t.dataset.index)];
+    if (!item) return;
+    const value = Number(t.value) || 0;
+    if (t.dataset.field === "portions") {
+      item.portions = Math.max(0, value);
+      const meta = FREE_SECOND_EQUIVALENTS[item.food];
+      item.qty = (meta?.qty || 95) * item.portions;
+    } else if (t.dataset.field === "share") {
+      item.share = Math.max(0, Math.min(100, value));
+      freeSplitItems(config, meal, w, getPlan(w));
+    } else {
+      item.qty = Math.max(0, value);
     }
   }
   else if (a === "compose") {
