@@ -777,8 +777,11 @@
     .composer-close { background: var(--design-card) !important; }
     .composer-note { color: var(--design-muted); }
     .breakfast-builder { display: grid; gap: 8px; }
-    .breakfast-builder label { display: grid; grid-template-columns: minmax(0, 1fr) minmax(150px, 180px); align-items: center; gap: 8px; }
-    .breakfast-builder label span { font-size: .75rem; }
+    .breakfast-line { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px; padding: 7px 8px; border: 1px solid var(--design-line); border-radius: 14px; background: #eff2e9; }
+    .breakfast-line > span { color: var(--design-ink); font-size: .75rem; font-weight: 700; }
+    .breakfast-stepper { display: grid; grid-template-columns: 34px 58px 34px; align-items: center; text-align: center; }
+    .breakfast-stepper .btn { width: 34px; height: 34px; padding: 0; background: var(--design-card); box-shadow: none; border: 1px solid var(--design-line); color: var(--design-green); font-weight: 700; }
+    .breakfast-stepper b { color: var(--design-ink); font-size: .75rem; }
     .daily-needs { margin: 16px 0 18px; padding: 15px 17px; border: 1px solid var(--design-line); border-radius: 17px; background: var(--design-card); box-shadow: var(--design-shadow); }
     .daily-needs-heading { display: flex; align-items: center; gap: 9px; margin-bottom: 10px; }
     .daily-needs-heading > span:first-child { display: grid; width: 31px; height: 31px; place-items: center; border-radius: 9px; background: var(--design-lime); font-weight: 700; }
@@ -916,7 +919,7 @@
       .need-counter { gap: 2px 4px; padding: 7px; border-radius: 10px; }
       .need-name { font-size: .65rem; }
       .need-count { font-size: .75rem; }
-      .breakfast-builder label { grid-template-columns: minmax(0, 1fr); }
+      .breakfast-line { gap: 5px; }
       .main-panel { padding: 10px 19px calc(88px + env(safe-area-inset-bottom, 0px)); }
       .topbar { gap: 15px; margin-bottom: 16px; }
       .brand-inline { font-family: "DM Serif Display", Georgia, serif; font-size: 1.05rem; }
@@ -1545,7 +1548,7 @@ const COMPOSE_FRUITS = [
 const COMPOSE_PROTEIN_KEYS = Object.fromEntries(COMPOSE_PROTEINS.map(([id,,,,, key]) => [id, key]));
 const isStarchItem = ([name]) => /^(Cereali \(pasta|Cereali$|Cereali da colazione$|Pane$|Patate$|Crackers\b)/i.test(name);
 const isProteinItem = ([name]) => /^(Legumi secchi|Tofu|Tempeh|Uova|Burger|Formaggio fresco|Formaggio stagionato|Seitan|Prodotto ultra-processato|Pesce fresco|Carne bianca|Carne rossa)/i.test(name);
-const isFatItem = ([name]) => /^(Frutta secca|Semi|Olio o frutta secca|Crema di frutta secca)/i.test(name);
+const isFatItem = ([name]) => /^(Frutta secca|Semi|Olio extravergine|Olio o frutta secca|Crema di frutta secca|Burro di arachidi)/i.test(name);
 const isDairyItem = ([name]) => /^(Latte vaccino|Latte o bevanda vegetale|Latte vegetale|Yogurt bianco|Yogurt greco|Yogurt vegetale)/i.test(name);
 const isFruitItem = ([name]) => /^Frutta fresca/.test(name);
 const composedState = (d, meal) => d.composition && d.composition[meal] || {};
@@ -1613,11 +1616,42 @@ function composedMealItems(op, meal, d, pl) {
     if (state.breakfastFat === "arachidi") items.push(["Burro di arachidi", 10 * (Number(state.breakfastFatUnits) || 1), "g"]);
   }
 
+  if (meal === "col" && (
+    state.breakfastMilkVaccino !== undefined || state.breakfastYogurtVaccino !== undefined ||
+    state.breakfastMilkVegetale !== undefined || state.breakfastYogurtVegetale !== undefined
+  )) {
+    items = items.filter(item => !isDairyItem(item));
+    const dairySteps = [
+      ["breakfastMilkVaccino", "Latte vaccino", "ml"],
+      ["breakfastYogurtVaccino", "Yogurt vaccino", "g"],
+      ["breakfastMilkVegetale", "Latte vegetale", "ml"],
+      ["breakfastYogurtVegetale", "Yogurt vegetale", "g"]
+    ];
+    for (const [key, name, unit] of dairySteps) {
+      const amount = Number(state[key]) || 0;
+      if (amount > 0) items.push([name, amount, unit]);
+    }
+  }
+
+  if (meal === "col" && (state.peanutButterGrams !== undefined || state.oilGrams !== undefined)) {
+    items = items.filter(item => !isFatItem(item));
+    const peanutButter = Number(state.peanutButterGrams) || 0;
+    const oil = Number(state.oilGrams) || 0;
+    if (peanutButter > 0) items.push(["Burro di arachidi", peanutButter, "g"]);
+    if (oil > 0) items.push(["Olio extravergine", oil, "g"]);
+  }
+
   if (meal === "col" && state.fruitPortions !== undefined) {
     items = items.map(item => isFruitItem(item)
       ? ["Frutta fresca di stagione", Math.round(175 * Number(state.fruitPortions)), "g"]
       : item
     );
+  }
+
+  if (meal === "col" && state.fruitGrams !== undefined) {
+    items = items.filter(item => !isFruitItem(item));
+    const grams = Number(state.fruitGrams) || 0;
+    if (grams > 0) items.push(["Frutta fresca di stagione", grams, "g"]);
   }
 
   if (state.carb && state.carb !== "piano") {
@@ -1753,31 +1787,35 @@ function mealComposer(meal, op, d, who, pl) {
 
   if (meal === "col") {
     const cerealGrams = state.cerealGrams === undefined ? 50 : Number(state.cerealGrams);
-    const fruitPortions = state.fruitPortions === undefined ? 1 : Number(state.fruitPortions);
+    const fruitGrams = state.fruitGrams === undefined ? 175 : Number(state.fruitGrams);
     const sweetAmount = state.sweetAmount === undefined ? 0 : Number(state.sweetAmount);
-    const fatUnits = state.breakfastFatUnits === undefined ? 0 : Number(state.breakfastFatUnits);
+    const peanutButterGrams = state.peanutButterGrams === undefined ? 0 : Number(state.peanutButterGrams);
+    const oilGrams = state.oilGrams === undefined ? 0 : Number(state.oilGrams);
+    const dairyValues = {
+      breakfastMilkVaccino: state.breakfastMilkVaccino === undefined ? 125 : Number(state.breakfastMilkVaccino),
+      breakfastYogurtVaccino: state.breakfastYogurtVaccino === undefined ? 0 : Number(state.breakfastYogurtVaccino),
+      breakfastMilkVegetale: state.breakfastMilkVegetale === undefined ? 0 : Number(state.breakfastMilkVegetale),
+      breakfastYogurtVegetale: state.breakfastYogurtVegetale === undefined ? 0 : Number(state.breakfastYogurtVegetale)
+    };
+    const stepper = (label, group, value, step, unit, max) => `<div class="breakfast-line">
+      <span>${esc(label)}</span>
+      <div class="breakfast-stepper">
+        <button type="button" class="btn" data-a="breakfastStep" data-m="${meal}" data-group="${group}" data-step="-${step}" ${value <= 0 ? "disabled" : ""} aria-label="Riduci ${esc(label)}">−</button>
+        <b>${value} ${unit}</b>
+        <button type="button" class="btn" data-a="breakfastStep" data-m="${meal}" data-group="${group}" data-step="${step}" ${value >= max ? "disabled" : ""} aria-label="Aumenta ${esc(label)}">+</button>
+      </div>
+    </div>`;
     components.push(`<div class="breakfast-builder">
-      <label><span>Cereali da colazione</span>
-        ${makeSelect("cerealGrams", String(cerealGrams), [["0","Nessuno"],["10","10 g"],["20","20 g"],["30","30 g"],["40","40 g"],["50","50 g"],["60","60 g"]])}
-      </label>
-      <label><span>Latte o yogurt</span>
-        ${makeSelect("breakfastDairy", state.breakfastDairy || "piano", [["piano","Come da pasto scelto"],...COMPOSE_BREAKFAST_DAIRIES.map(([id,label]) => [id,label])])}
-      </label>
-      <label><span>Frutta fresca di stagione</span>
-        ${makeSelect("fruitPortions", String(fruitPortions), [["0","Nessuna"],["0.5","Mezza porzione"],["1","1 porzione"],["1.5","1 porzione e mezza"],["2","2 porzioni"],["3","3 porzioni"]])}
-      </label>
-      <label><span>Dolcificante</span>
-        ${makeSelect("sweetType", state.sweetType || "miele", [["miele","Miele"],["marmellata","Marmellata"]])}
-      </label>
-      <label><span>Quantità dolcificante</span>
-        ${makeSelect("sweetAmount", String(sweetAmount), [["0","Nessuno"],["10","10 g"],["20","20 g"],["30","30 g"]])}
-      </label>
-      <label><span>Grassi</span>
-        ${makeSelect("breakfastFat", state.breakfastFat || "none", [["none","Nessuno"],["olio","Olio extravergine"],["arachidi","Burro di arachidi"]])}
-      </label>
-      <label><span>Porzioni grassi da 10 g</span>
-        ${makeSelect("breakfastFatUnits", String(fatUnits), [["0","Nessuno"],["1","1 porzione · 10 g"],["2","2 porzioni · 20 g"],["3","3 porzioni · 30 g"]])}
-      </label>
+      ${stepper("Cereali da colazione", "cerealGrams", cerealGrams, 10, "g", 250)}
+      ${stepper("Frutta fresca di stagione", "fruitGrams", fruitGrams, 25, "g", 600)}
+      ${stepper("Latte vaccino", "breakfastMilkVaccino", dairyValues.breakfastMilkVaccino, 125, "ml", 500)}
+      ${stepper("Yogurt vaccino", "breakfastYogurtVaccino", dairyValues.breakfastYogurtVaccino, 125, "g", 500)}
+      ${stepper("Latte vegetale di soia", "breakfastMilkVegetale", dairyValues.breakfastMilkVegetale, 125, "ml", 500)}
+      ${stepper("Yogurt vegetale", "breakfastYogurtVegetale", dairyValues.breakfastYogurtVegetale, 125, "g", 500)}
+      ${stepper("Miele", "sweetAmount", state.sweetType === "miele" ? sweetAmount : 0, 10, "g", 100).replace('data-group="sweetAmount"', 'data-group="sweetAmount" data-sweet="miele"')}
+      ${stepper("Marmellata", "sweetAmount", state.sweetType === "marmellata" ? sweetAmount : 0, 10, "g", 100).replace('data-group="sweetAmount"', 'data-group="sweetAmount" data-sweet="marmellata"')}
+      ${stepper("Burro di arachidi", "peanutButterGrams", peanutButterGrams, 10, "g", 100)}
+      ${stepper("Olio extravergine", "oilGrams", oilGrams, 10, "g", 100)}
     </div>`);
   }
 
@@ -1923,9 +1961,6 @@ function menuView() {
   </div>`;
   h += `</div>`;
 
-  const dailyPlanMax = w === "m"
-    ? { cereali: 250, secondo: 3.5, grassi: 50, frutta: 3, verdura: 2 }
-    : { cereali: 270, secondo: 3.5, grassi: 40, frutta: 3, verdura: 2 };
   const selectedMax = { cereali: 0, secondo: 0, grassi: 0, frutta: 0, verdura: 0 };
   for (const [meal] of MEALS) {
     const optionId = d[meal];
@@ -1964,15 +1999,10 @@ function menuView() {
   selectedMax.frutta = Math.round(selectedMax.frutta * 2) / 2;
   selectedMax.frutta = Math.min(3, selectedMax.frutta);
   selectedMax.verdura = Math.min(2, selectedMax.verdura);
-  const needsMax = {
-    cereali: Math.max(dailyPlanMax.cereali, selectedMax.cereali),
-    secondo: Math.max(dailyPlanMax.secondo, selectedMax.secondo),
-    grassi: Math.max(dailyPlanMax.grassi, selectedMax.grassi),
-    frutta: Math.max(dailyPlanMax.frutta, selectedMax.frutta),
-    verdura: Math.max(dailyPlanMax.verdura, selectedMax.verdura)
-  };
+  const needsMax = { ...selectedMax };
 
   d.needs = d.needs || {};
+  d.needsManual = d.needsManual || {};
   const needsLabels = [
     ["cereali", "Cereali", needsMax.cereali, "g"],
     ["secondo", "Secondo", needsMax.secondo, "porz."],
@@ -1988,10 +2018,14 @@ function menuView() {
     <div class="daily-needs-grid">
       ${needsLabels.map(([key, label, max, unit]) => {
         const step = key === "secondo" || key === "frutta" || key === "verdura" ? 0.5 : 10;
-        const value = Math.max(0, Math.min(max, Number(d.needs[key]) || 0));
+        const selectedValue = selectedMax[key];
+        const manualValue = Number(d.needsManual[key]) || 0;
+        const value = Math.max(0, Math.min(max, selectedValue + manualValue));
+        d.needs[key] = value;
         d.needsMax = d.needsMax || {};
         d.needsMax[key] = max;
-        d.needs[key] = value;
+        d.needsBase = d.needsBase || {};
+        d.needsBase[key] = selectedValue;
         const displayValue = step === 0.5 ? String(value).replace(".", ",") : value;
         const displayMax = step === 0.5 ? String(max).replace(".", ",") : max;
         const progress = max > 0 ? Math.min(100, value / max * 100) : 0;
@@ -2668,16 +2702,50 @@ document.addEventListener("click", async e => {
     }
     saveLocal();
   }
+  else if (a === "breakfastStep") {
+    const d = dd(S.who, S.day);
+    d.composition = d.composition || {};
+    const meal = b.dataset.m;
+    const state = d.composition[meal] || (d.composition[meal] = {});
+    const group = b.dataset.group;
+    const step = Number(b.dataset.step) || 0;
+    const limits = {
+      cerealGrams: 250,
+      fruitGrams: 600,
+      breakfastMilkVaccino: 500,
+      breakfastYogurtVaccino: 500,
+      breakfastMilkVegetale: 500,
+      breakfastYogurtVegetale: 500,
+      sweetAmount: 100,
+      peanutButterGrams: 100,
+      oilGrams: 100
+    };
+    const current = Number(state[group]) || 0;
+    const next = Math.max(0, Math.min(limits[group] || 250, current + step));
+    if (next === 0) delete state[group];
+    else state[group] = next;
+    if (group === "sweetAmount") {
+      if (b.dataset.sweet) state.sweetType = b.dataset.sweet;
+    }
+    if (!Object.keys(state).length) delete d.composition[meal];
+    if (!Object.keys(d.composition).length) delete d.composition;
+    saveLocal();
+  }
   else if (a === "needp" || a === "needm") {
     const d = dd(S.who, S.day);
     d.needs = d.needs || {};
+    d.needsManual = d.needsManual || {};
     d.needsMax = d.needsMax || {};
     const key = b.dataset.k;
     const step = ["secondo", "frutta", "verdura"].includes(key) ? 0.5 : 10;
     const max = Number(d.needsMax[key]) || 0;
-    const current = Number(d.needs[key]) || 0;
-    d.needs[key] = Math.max(0, Math.min(max, current + (a === "needp" ? step : -step)));
+    const base = Number(d.needsBase[key]) || 0;
+    const current = Number(d.needs[key]) || base;
+    const next = Math.max(0, Math.min(max, current + (a === "needp" ? step : -step)));
+    d.needsManual[key] = next - base;
+    d.needs[key] = next;
     if (d.needs[key] === 0) delete d.needs[key];
+    if (d.needsManual[key] === 0) delete d.needsManual[key];
     if (!Object.keys(d.needs).length) delete d.needs;
     saveLocal();
   }
