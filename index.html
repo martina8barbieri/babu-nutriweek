@@ -1586,10 +1586,8 @@ const FREE_CEREAL_EQUIVALENTS = {
   "cereali-colazione": { label: "Cereali da colazione", factor: 1, unit: "g" }
 };
 const FREE_SECOND_EQUIVALENTS = {
-  "latte-vaccino": { label: "Latte vaccino", qty: 250, key: "latte-yogurt", unit: "ml" },
-  "latte-vegetale": { label: "Latte vegetale", qty: 250, key: "latte-yogurt", unit: "ml" },
-  "yogurt-vaccino": { label: "Yogurt vaccino", qty: 250, key: "latte-yogurt", unit: "g" },
-  "yogurt-vegetale": { label: "Yogurt vegetale", qty: 250, key: "latte-yogurt", unit: "g" },
+  latte: { label: "Latte vaccino o vegetale", qty: 150, key: "latte-yogurt", unit: "ml" },
+  yogurt: { label: "Yogurt vaccino o vegetale", qty: 150, key: "latte-yogurt", unit: "g" },
   "legumi-secchi": { label: "Legumi secchi", qty: 45, key: "legumi", unit: "g" },
   "legumi-cotti": { label: "Legumi cotti", qty: 135, key: "legumi", unit: "g" },
   "pasta-legumi": { label: "Pasta di legumi", qty: 45, key: "legumi", unit: "g" },
@@ -1623,6 +1621,7 @@ const FREE_DAIRY_EQUIVALENTS = {
   "yogurt-vegetale": { label: "Yogurt vegetale bianco", unit: "g" }
 };
 const COMPOSE_PROTEIN_KEYS = Object.fromEntries(COMPOSE_PROTEINS.map(([id,,,,, key]) => [id, key]));
+const isSecondDairyFood = food => food === "latte" || food === "yogurt";
 const isStarchItem = ([name]) => /^(Cereali \(pasta|Cereali$|Cereali da colazione$|Pane$|Patate$|Crackers\b|Biscotti$|Dolce$|Barretta$)/i.test(name);
 const isProteinItem = ([name]) => /^(Legumi secchi|Legumi cotti|Tofu|Tempeh|Uova|Burger|Formaggio fresco|Formaggio stagionato|Seitan|Prodotto ultra-processato|Pesce fresco|Carne bianca|Carne rossa)/i.test(name);
 const isFatItem = ([name]) => /^(Frutta secca|Semi|Olio extravergine|Olio o frutta secca|Crema di frutta secca|Burro di arachidi)/i.test(name);
@@ -2014,7 +2013,10 @@ const freeCoverage = (config, meal, who, pl) => {
     let actual = 0;
     for (const item of config.items.filter(x => x.group === group)) {
       if (group === "cereali") actual += cerealEquivalentFromItem(item);
-      else if (group === "secondo") actual += Number(item.portions) || 0;
+      else if (group === "secondo") {
+        if (isSecondDairyFood(item.food)) actual += Number(item.qty) === 125 ? 0.5 : Number(item.qty) === 150 ? 1 : 0;
+        else actual += Number(item.portions) || 0;
+      }
       else actual += Number(item.qty) || 0;
     }
     if (target > 0) coverage[group] = target ? actual / target * 100 : 0;
@@ -2047,6 +2049,13 @@ function freeSplitItems(config, meal, who, pl) {
         item.unit = ["wasa", "gallette", "piadina"].includes(item.food) ? (item.food === "wasa" ? "fette" : "pz") : "g";
       } else if (group === "secondo") {
         const meta = FREE_SECOND_EQUIVALENTS[item.food];
+        if (isSecondDairyFood(item.food)) {
+          item.portions = share >= 1 ? 1 : share;
+          item.qty = share >= 1 ? 150 : 125;
+          item.unit = meta?.unit || "g";
+          item.key = meta?.key || "latte-yogurt";
+          return;
+        }
         item.portions = share;
         item.qty = Number(((targetByGroup[group] * share) * (meta?.qty || 95)).toFixed(1));
         item.unit = meta?.unit || "g";
@@ -2123,11 +2132,14 @@ function mealComposer(meal, op, d, who, pl) {
       const itemIndex = config.items.indexOf(item);
       const meta = catalog[item.food] || {};
       const displayValue = group === "secondo"
-        ? String(item.portions ?? item.qty).replace(".", ",")
+        ? (isSecondDairyFood(item.food)
+          ? `${item.qty ?? 150} ${item.unit || "g"}`
+          : String(item.portions ?? item.qty).replace(".", ","))
         : group === "verdura"
           ? "1 porzione"
           : `${Math.round((Number(item.qty) || 0) / 5) * 5} ${item.unit || "g"}`;
-      const step = group === "secondo" ? 0.25
+      const step = group === "secondo"
+        ? (isSecondDairyFood(item.food) ? 25 : 0.25)
         : group === "frutta" ? 25
         : group === "latte-yogurt" ? 125
         : group === "cereali" ? 10
@@ -2135,6 +2147,10 @@ function mealComposer(meal, op, d, who, pl) {
         : group === "miele-marmellata" ? 10
         : 1;
       const unitLabel = group === "secondo" ? "porz." : (item.unit || "g");
+      const canDecrease = group === "secondo" && isSecondDairyFood(item.food)
+        ? Number(item.qty) > 125
+        : ((group === "secondo" ? (item.portions || 0) : item.qty || 0) > 0);
+      const canIncrease = !(group === "secondo" && isSecondDairyFood(item.food) && Number(item.qty) >= 150);
       html += `<div class="free-item">
         <select data-a="freeFood" data-m="${meal}" data-group="${group}" data-index="${itemIndex}">
           ${Object.entries(catalog).map(([food, info]) => `<option value="${esc(food)}" ${item.food === food ? "selected" : ""}>${esc(info.label)}</option>`).join("")}
@@ -2142,9 +2158,9 @@ function mealComposer(meal, op, d, who, pl) {
         ${group === "verdura"
           ? `<b class="free-fixed">1 porzione</b>`
           : `<div class="free-stepper">
-              <button type="button" class="btn" data-a="freeStep" data-m="${meal}" data-group="${group}" data-index="${itemIndex}" data-step="-${step}" ${((group === "secondo" ? (item.portions || 0) : item.qty || 0) <= 0) ? "disabled" : ""} aria-label="Riduci">−</button>
+              <button type="button" class="btn" data-a="freeStep" data-m="${meal}" data-group="${group}" data-index="${itemIndex}" data-step="-${step}" ${canDecrease ? "" : "disabled"} aria-label="Riduci">−</button>
               <b>${esc(displayValue)}</b>
-              <button type="button" class="btn" data-a="freeStep" data-m="${meal}" data-group="${group}" data-index="${itemIndex}" data-step="${step}" aria-label="Aumenta">+</button>
+              <button type="button" class="btn" data-a="freeStep" data-m="${meal}" data-group="${group}" data-index="${itemIndex}" data-step="${step}" ${canIncrease ? "" : "disabled"} aria-label="Aumenta">+</button>
             </div>`}
         <button type="button" class="btn free-remove" data-a="freeRemove" data-m="${meal}" data-index="${itemIndex}" aria-label="Rimuovi alimento">×</button>
       </div>`;
@@ -3038,6 +3054,14 @@ document.addEventListener("click", async e => {
     if (!item || b.dataset.group !== item.group) return;
     const step = Number(b.dataset.step) || 0;
     if (item.group === "secondo") {
+      if (isSecondDairyFood(item.food)) {
+        const current = Number(item.qty) || 150;
+        const next = Math.max(125, Math.min(150, current + step));
+        item.qty = next;
+        item.portions = next === 125 ? 0.5 : 1;
+        saveLocal();
+        return;
+      }
       const current = Number(item.portions) || 0;
       const next = Math.max(0, Math.round((current + step) * 4) / 4);
       item.portions = next;
