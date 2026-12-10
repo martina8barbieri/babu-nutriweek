@@ -784,6 +784,7 @@
     .free-group-heading small { color: var(--design-muted); font-size: .68rem; }
     .free-coverage { position: relative; height: 5px; border-radius: 999px; background: #d5ded0; overflow: hidden; }
     .free-coverage i { display: block; height: 100%; width: var(--coverage); background: #327052; }
+    .free-coverage.empty i { background: #d5ded0; }
     .free-coverage.low i { background: #ac752a; }
     .free-coverage.over i { background: #b43131; }
     .free-item { display: grid; grid-template-columns: minmax(120px, 1fr) 34px minmax(70px, auto) 34px 30px; align-items: center; gap: 5px; }
@@ -2094,7 +2095,7 @@ function mealComposer(meal, op, d, who, pl) {
     const items = config.items.filter(item => item.group === group);
     const target = freeTargetForGroup(group, meal, who, pl);
     const pct = coverage[group];
-    const coverageClass = pct === undefined ? "" : pct < 90 ? "low" : pct > 110 ? "over" : "ok";
+    const coverageClass = pct === undefined || pct <= 0 ? "empty" : pct < 90 ? "low" : pct > 110 ? "over" : "ok";
     const catalog = FREE_CATALOG_LABELS[group] || {};
     html += `<section class="free-group">
       <div class="free-group-heading">
@@ -2104,12 +2105,13 @@ function mealComposer(meal, op, d, who, pl) {
       ${target > 0 ? `<span class="free-coverage ${coverageClass}" style="--coverage:${Math.min(100, pct || 0)}%"><i></i></span>` : ""}`;
     for (let i = 0; i < items.length; i++) {
       const item = items[i];
+      const itemIndex = config.items.indexOf(item);
       const meta = catalog[item.food] || {};
       const displayValue = group === "secondo"
         ? String(item.portions ?? item.qty).replace(".", ",")
         : group === "verdura"
           ? "1 porzione"
-          : `${item.qty ?? 0} ${item.unit || "g"}`;
+          : `${Math.round((Number(item.qty) || 0) / 5) * 5} ${item.unit || "g"}`;
       const step = group === "secondo" ? 0.25
         : group === "frutta" ? 25
         : group === "latte-yogurt" ? 125
@@ -2119,17 +2121,17 @@ function mealComposer(meal, op, d, who, pl) {
         : 1;
       const unitLabel = group === "secondo" ? "porz." : (item.unit || "g");
       html += `<div class="free-item">
-        <select data-a="freeFood" data-m="${meal}" data-group="${group}" data-index="${i}">
+        <select data-a="freeFood" data-m="${meal}" data-group="${group}" data-index="${itemIndex}">
           ${Object.entries(catalog).map(([food, info]) => `<option value="${esc(food)}" ${item.food === food ? "selected" : ""}>${esc(info.label)}</option>`).join("")}
         </select>
         ${group === "verdura"
           ? `<b class="free-stepper"><span>1 porzione</span></b>`
           : `<div class="free-stepper">
-              <button type="button" class="btn" data-a="freeStep" data-m="${meal}" data-index="${i}" data-step="-${step}" ${((group === "secondo" ? (item.portions || 0) : item.qty || 0) <= 0) ? "disabled" : ""} aria-label="Riduci">−</button>
+              <button type="button" class="btn" data-a="freeStep" data-m="${meal}" data-group="${group}" data-index="${itemIndex}" data-step="-${step}" ${((group === "secondo" ? (item.portions || 0) : item.qty || 0) <= 0) ? "disabled" : ""} aria-label="Riduci">−</button>
               <b>${esc(displayValue)}</b>
-              <button type="button" class="btn" data-a="freeStep" data-m="${meal}" data-index="${i}" data-step="${step}" aria-label="Aumenta">+</button>
+              <button type="button" class="btn" data-a="freeStep" data-m="${meal}" data-group="${group}" data-index="${itemIndex}" data-step="${step}" aria-label="Aumenta">+</button>
             </div>`}
-        <button type="button" class="btn free-remove" data-a="freeRemove" data-m="${meal}" data-index="${i}" aria-label="Rimuovi alimento">×</button>
+        <button type="button" class="btn free-remove" data-a="freeRemove" data-m="${meal}" data-index="${itemIndex}" aria-label="Rimuovi alimento">×</button>
       </div>`;
     }
     html += `<button type="button" class="btn free-add" data-a="freeAdd" data-m="${meal}" data-group="${group}">＋ Aggiungi alimento</button>
@@ -3004,7 +3006,10 @@ document.addEventListener("click", async e => {
     const meal = b.dataset.m;
     const config = d.composition?.[meal];
     if (config?.items) {
-      config.items.splice(Number(b.dataset.index), 1);
+      const itemIndex = Number(b.dataset.index);
+      const item = config.items[itemIndex];
+      if (!item) return;
+      config.items.splice(itemIndex, 1);
       freeSplitItems(config, meal, S.who, getPlan(S.who));
       saveLocal();
     }
@@ -3015,7 +3020,7 @@ document.addEventListener("click", async e => {
     const config = d.composition?.[meal];
     if (!config?.items) return;
     const item = config.items[Number(b.dataset.index)];
-    if (!item) return;
+    if (!item || b.dataset.group !== item.group) return;
     const step = Number(b.dataset.step) || 0;
     if (item.group === "secondo") {
       const current = Number(item.portions) || 0;
@@ -3215,7 +3220,7 @@ document.addEventListener("change", e => {
     const config = d.composition?.[meal];
     if (!config?.items) return;
     const item = config.items[Number(t.dataset.index)];
-    if (!item) return;
+    if (!item || t.dataset.group !== item.group) return;
     item.food = t.value;
     if (item.group === "secondo") {
       const meta = FREE_SECOND_EQUIVALENTS[t.value];
@@ -3232,7 +3237,7 @@ document.addEventListener("change", e => {
     const config = d.composition?.[meal];
     if (!config?.items) return;
     const item = config.items[Number(t.dataset.index)];
-    if (!item) return;
+    if (!item || t.dataset.group !== item.group) return;
     const value = Number(t.value) || 0;
     if (t.dataset.field === "portions") {
       item.portions = Math.max(0, value);
