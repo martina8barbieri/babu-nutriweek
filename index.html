@@ -789,6 +789,8 @@
     .daily-needs-heading b { font-size: .95rem; }
     .daily-needs-heading small { color: var(--design-muted); font-size: .72rem; }
     .daily-needs-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+    .need-counter.infinity { background: #e7f2b1; }
+    .need-counter.infinity .need-progress i { background: #327052; }
     .need-counter { display: grid; grid-template-columns: 1fr auto; gap: 3px 6px; min-width: 0; padding: 8px; border-radius: 12px; background: #eff2e9; color: var(--design-ink); }
     .need-counter.full { background: #fff0cf; color: #754d16; }
     .need-counter.over { border: 1px solid #f0c2c2; background: #fdeaea; color: #ad3030; }
@@ -1947,7 +1949,7 @@ function menuView() {
   </div>`;
   h += `</div>`;
 
-  const consumed = { cereali: 0, secondo: 0, grassi: 0, frutta: 0 };
+  const consumed = { cereali: 0, secondo: 0, grassi: 0, frutta: 0, verdura: 0 };
   for (const [meal] of MEALS) {
     const optionId = d[meal];
     const op = optionId && byId(pl.meals[meal], optionId);
@@ -1968,6 +1970,7 @@ function menuView() {
       if (isDairyItem(item)) consumed.secondo += item[1] >= 250 ? 1 : item[1] >= 125 ? 0.5 : 0;
       if (isFruitItem(item)) consumed.frutta += item[1];
     }
+    if (meal === "pra" || meal === "cen") consumed.verdura += 1;
   }
   if (d.run && pl.run) {
     const km = Math.max(0, Number(d.run) || 0);
@@ -1989,16 +1992,17 @@ function menuView() {
 
   const needsTable = w === "m"
     ? {
-        min: { cereali: 200, secondo: 2, grassi: 40, frutta: 300 },
-        max: { cereali: d.cfOn ? 350 : 290, secondo: d.cfOn ? 4.5 : 3.5, grassi: d.cfOn ? 70 : 60, frutta: d.cfOn ? 600 : 400 }
+        min: { cereali: 200, secondo: 2, grassi: 40, frutta: 300, verdura: 2 },
+        max: { cereali: d.cfOn ? 350 : 290, secondo: d.cfOn ? 4.5 : 3.5, grassi: d.cfOn ? 70 : 60, frutta: d.cfOn ? 600 : 400, verdura: null }
       }
     : {
-        min: { cereali: 220, secondo: 2, grassi: 55, frutta: 300 },
+        min: { cereali: 220, secondo: 2, grassi: 55, frutta: 300, verdura: 2 },
         max: {
           cereali: (d.cfOn || d.cyc) ? 410 : d.run >= 4 ? 340 : 320 + (d.run || 0) * 5,
           secondo: (d.cfOn || d.cyc) ? 4.5 : d.run >= 4 ? 3.5 : 3 + (d.run || 0) * 0.125,
           grassi: (d.cfOn || d.cyc) ? 110 : d.run >= 4 ? 105 : 95 + (d.run || 0) * 2.5,
-          frutta: (d.cfOn || d.cyc) ? 800 : d.run ? Math.min(800, 600 + (d.run || 0) * 50) : 600
+          frutta: (d.cfOn || d.cyc) ? 800 : d.run ? Math.min(800, 600 + (d.run || 0) * 50) : 600,
+          verdura: null
         }
       };
 
@@ -2006,7 +2010,8 @@ function menuView() {
     ["cereali", "Cereali", "g"],
     ["secondo", "Secondo", "porz."],
     ["grassi", "Grassi", "g"],
-    ["frutta", "Frutta", "g"]
+    ["frutta", "Frutta", "g"],
+    ["verdura", "Verdura", "porz."]
   ];
   h += `<section class="daily-needs" aria-labelledby="daily-needs-title">
     <div class="daily-needs-heading">
@@ -2018,13 +2023,16 @@ function menuView() {
         const min = needsTable.min[key];
         const max = needsTable.max[key];
         const value = consumed[key];
+        const isInfinite = key === "verdura";
         const displayValue = key === "secondo" ? String(value).replace(".", ",") : value;
         const displayMin = key === "secondo" ? String(min).replace(".", ",") : min;
-        const displayMax = key === "secondo" ? String(max).replace(".", ",") : max;
-        const progress = max > 0 ? Math.min(100, value / max * 100) : 0;
-        const minimumProgress = max > 0 ? Math.min(100, min / max * 100) : 0;
-        const state = value > max ? "over" : value >= max ? "full" : "";
-        const note = value < min
+        const displayMax = isInfinite ? "∞" : (key === "secondo" ? String(max).replace(".", ",") : max);
+        const progress = isInfinite ? (value >= min ? 100 : value / min * 100) : (max > 0 ? Math.min(100, value / max * 100) : 0);
+        const minimumProgress = isInfinite ? 100 : (max > 0 ? Math.min(100, min / max * 100) : 0);
+        const state = isInfinite ? (value >= min ? "infinity" : "") : (value > max ? "over" : value >= max ? "full" : "");
+        const note = isInfinite
+          ? (value >= min ? "Fabbisogno minimo raggiunto" : `${String((min - value).toFixed(1)).replace(".", ",")} porzioni mancano`)
+          : value < min
           ? `Sotto il minimo · ${key === "secondo" ? String((min - value).toFixed(1)).replace(".", ",") : min - value} ${unit} mancano`
           : value > max
             ? `Supera il massimo di ${key === "secondo" ? String((value - max).toFixed(1)).replace(".", ",") : value - max} ${unit}`
