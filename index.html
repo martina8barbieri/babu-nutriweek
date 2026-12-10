@@ -758,6 +758,7 @@
     .meal-copy { display: grid; min-width: 0; flex: 1; line-height: 1.2; }
     .meal-copy small { color: var(--design-muted); font-size: .7rem; font-weight: 700; }
     .meal-copy b { overflow: hidden; color: var(--design-ink); font-size: .88rem; text-overflow: ellipsis; white-space: nowrap; }
+    .meal-card.m-spu .meal-copy b, .meal-card.m-mer .meal-copy b { overflow: visible; text-overflow: clip; white-space: normal; }
     .meal-copy .meal-guidance { color: var(--design-muted); font-size: .68rem; font-weight: 500; }
     .meal-chevron { flex: none; color: var(--design-muted); transition: transform .18s ease; }
     .meal-card[open] .meal-chevron, .day-extra[open] .extra-summary > span { transform: rotate(180deg); }
@@ -1775,11 +1776,17 @@ function composedMealItems(op, meal, d, pl) {
 }
 
 const mealDescription = (op, meal, d, pl) => {
-  if (!op) return "";
-  if (op.k === "pf") return "Pasto libero";
-  const items = composedMealItems(op, meal, d, pl);
+  if (op?.k === "pf") return "Pasto libero";
+  const config = d.composition?.[meal];
+  const items = config?.items
+    ? composedMealItems(op || null, meal, d, pl)
+    : op
+      ? composedMealItems(op, meal, d, pl)
+      : [];
+  if (!items.length) return op ? lab(op) : "Nessun alimento configurato";
   const parts = items.map(([name, amount, unit]) => {
-      const quantity = unit === "g" ? `${showAmount(amount, "g")} g` : `${showAmount(amount, unit)} ${unit}`;
+      const roundedAmount = unit === "g" ? Math.round(Number(amount) / 5) * 5 : amount;
+      const quantity = unit === "g" ? `${roundedAmount} g` : `${showAmount(amount, unit)} ${unit}`;
       return `${name} ${quantity}`;
     });
   return parts.join(" + ");
@@ -2509,7 +2516,7 @@ function menuView() {
     const cur = d[m];
     const op = cur && byId(pl.meals[m], cur);
     const state = composedState(d, m);
-    const description = op ? mealDescription(op, m, d, pl) : `Scegli ${nm}`;
+    const description = mealDescription(op, m, d, pl) || `Scegli ${nm}`;
     const mealGuidance = (m === "pra" || m === "cen") && op?.k !== "pf"
       ? `Verdure ½ piatto · olio ${pl.oil || 15} g`
       : "";
