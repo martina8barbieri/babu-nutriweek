@@ -786,9 +786,12 @@
     .free-coverage i { display: block; height: 100%; width: var(--coverage); background: #327052; }
     .free-coverage.low i { background: #ac752a; }
     .free-coverage.over i { background: #b43131; }
-    .free-item { display: grid; grid-template-columns: minmax(120px, 1.5fr) repeat(2, minmax(70px, .7fr)) 30px; align-items: end; gap: 5px; }
-    .free-item label { display: grid; gap: 3px; font-size: .68rem; }
+    .free-item { display: grid; grid-template-columns: minmax(120px, 1fr) 34px minmax(70px, auto) 34px 30px; align-items: center; gap: 5px; }
     .free-item input, .free-item select { width: 100%; min-width: 0; }
+    .free-item select { grid-column: 1; }
+    .free-stepper { grid-column: 2 / 5; display: grid; grid-template-columns: 34px minmax(70px, 1fr) 34px; align-items: center; text-align: center; }
+    .free-stepper .btn { width: 34px; height: 34px; padding: 0; border: 1px solid var(--design-line); border-radius: 8px; background: var(--design-card); color: var(--design-green); box-shadow: none; font-weight: 700; }
+    .free-stepper b { font-size: .72rem; }
     .free-remove { width: 30px; height: 30px; padding: 0; }
     .free-add { justify-self: start; }
     .breakfast-builder { display: grid; gap: 8px; }
@@ -940,9 +943,7 @@
       .need-name { font-size: .65rem; }
       .need-count { font-size: .75rem; }
       .breakfast-line { gap: 5px; }
-      .free-item { grid-template-columns: minmax(0, 1fr) minmax(70px, .7fr) 30px; }
-      .free-item label:first-of-type { grid-column: 1; }
-      .free-item label:last-of-type { grid-column: 2; }
+      .free-item { grid-template-columns: minmax(0, 1fr) 34px minmax(66px, auto) 34px 30px; }
       .main-panel { padding: 10px 19px calc(88px + env(safe-area-inset-bottom, 0px)); }
       .topbar { gap: 15px; margin-bottom: 16px; }
       .brand-inline { font-family: "DM Serif Display", Georgia, serif; font-size: 1.05rem; }
@@ -1779,10 +1780,6 @@ const mealDescription = (op, meal, d, pl) => {
       const quantity = unit === "g" ? `${showAmount(amount, "g")} g` : `${showAmount(amount, unit)} ${unit}`;
       return `${name} ${quantity}`;
     });
-  if ((meal === "pra" || meal === "cen") && op.k !== "pf") {
-    const state = composedState(d, meal);
-    if (!state.fat || state.fat === "piano") parts.push(`Olio extravergine ${pl.oil || 15} g`);
-  }
   return parts.join(" + ");
 };
 
@@ -2108,16 +2105,30 @@ function mealComposer(meal, op, d, who, pl) {
     for (let i = 0; i < items.length; i++) {
       const item = items[i];
       const meta = catalog[item.food] || {};
+      const displayValue = group === "secondo"
+        ? String(item.portions ?? item.qty).replace(".", ",")
+        : group === "verdura"
+          ? "1 porzione"
+          : `${item.qty ?? 0} ${item.unit || "g"}`;
+      const step = group === "secondo" ? 0.25
+        : group === "frutta" ? 25
+        : group === "latte-yogurt" ? 125
+        : group === "cereali" ? 10
+        : group === "grassi" ? 10
+        : group === "miele-marmellata" ? 10
+        : 1;
+      const unitLabel = group === "secondo" ? "porz." : (item.unit || "g");
       html += `<div class="free-item">
         <select data-a="freeFood" data-m="${meal}" data-group="${group}" data-index="${i}">
           ${Object.entries(catalog).map(([food, info]) => `<option value="${esc(food)}" ${item.food === food ? "selected" : ""}>${esc(info.label)}</option>`).join("")}
         </select>
-        ${group === "secondo"
-          ? `<label>Porzioni <input type="number" min="0" max="5" step="0.25" value="${esc(item.portions ?? item.qty)}" data-a="freeQty" data-m="${meal}" data-index="${i}" data-field="portions"></label>`
-          : group === "verdura"
-            ? `<b>1 porzione</b>`
-            : `<label>Quantità <input type="number" min="0" step="5" value="${esc(item.qty)}" data-a="freeQty" data-m="${meal}" data-index="${i}" data-field="qty"> ${esc(item.unit || "g")}</label>`}
-        <label>% <input type="number" min="0" max="100" step="5" value="${esc(item.share ?? 100)}" data-a="freeQty" data-m="${meal}" data-index="${i}" data-field="share"></label>
+        ${group === "verdura"
+          ? `<b class="free-stepper"><span>1 porzione</span></b>`
+          : `<div class="free-stepper">
+              <button type="button" class="btn" data-a="freeStep" data-m="${meal}" data-index="${i}" data-step="-${step}" ${((group === "secondo" ? (item.portions || 0) : item.qty || 0) <= 0) ? "disabled" : ""} aria-label="Riduci">−</button>
+              <b>${esc(displayValue)}</b>
+              <button type="button" class="btn" data-a="freeStep" data-m="${meal}" data-index="${i}" data-step="${step}" aria-label="Aumenta">+</button>
+            </div>`}
         <button type="button" class="btn free-remove" data-a="freeRemove" data-m="${meal}" data-index="${i}" aria-label="Rimuovi alimento">×</button>
       </div>`;
     }
@@ -2388,9 +2399,9 @@ function menuView() {
         : "Fabbisogno: frutta fresca 150-200 g · cereali 90 g · frutta secca 15 g · 1,5 porzioni di secondo."
       }</small>
       <div class="extra-choice">
-        <label>Frutta fresca</label>
+        <label>Frutta fresca di stagione</label>
         <select data-a="pickcf" data-k="cfFruit" ${d.cfFruit ? "" : "required"}>
-          <option value="frutta-fresca" ${d.cfFruit !== "none" ? "selected" : ""}>Frutta fresca 150-200 g</option>
+          <option value="frutta-fresca" ${d.cfFruit !== "none" ? "selected" : ""}>Frutta fresca di stagione 150-200 g</option>
         </select>
       </div>
       ${cerealSelect}
@@ -2591,14 +2602,12 @@ function shopCalc() {
         if (op) {
           composedMealItems(op, m, d, pl).forEach(add);
           if ((m === "pra" || m === "cen") && op.k !== "pf") {
-            const state = composedState(d, m);
-            if (!state.fat || state.fat === "piano") add(["Olio extravergine", pl.oil || 15, "g"]);
-            add([state.veg ? `Verdure (${state.veg})` : "Verdure", 1, "porz."]);
+            add(["Verdura di stagione", 1, "porz."]);
           }
         }
       }
       if (d.cfOn || d.cyc) {
-        add(["Frutta fresca", 175, "g"]);
+        add(["Frutta fresca di stagione", 175, "g"]);
 
         const quick = !!d.cfQuick;
         if (quick) add(["Barretta proteica", 1, "pz"]);
@@ -2999,6 +3008,28 @@ document.addEventListener("click", async e => {
       freeSplitItems(config, meal, S.who, getPlan(S.who));
       saveLocal();
     }
+  }
+  else if (a === "freeStep") {
+    const d = dd(S.who, S.day);
+    const meal = b.dataset.m;
+    const config = d.composition?.[meal];
+    if (!config?.items) return;
+    const item = config.items[Number(b.dataset.index)];
+    if (!item) return;
+    const step = Number(b.dataset.step) || 0;
+    if (item.group === "secondo") {
+      const current = Number(item.portions) || 0;
+      const next = Math.max(0, Math.round((current + step) * 4) / 4);
+      item.portions = next;
+      const meta = FREE_SECOND_EQUIVALENTS[item.food];
+      item.qty = (meta?.qty || 95) * next;
+    } else if (item.group === "verdura") {
+      item.qty = 1;
+    } else {
+      const current = Number(item.qty) || 0;
+      item.qty = Math.max(0, Number((current + step).toFixed(1)));
+    }
+    saveLocal();
   }
   else if (a === "breakfastStep") {
     const d = dd(S.who, S.day);
