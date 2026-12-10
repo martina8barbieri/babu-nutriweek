@@ -1797,31 +1797,122 @@ const mealDescription = (op, meal, d, pl) => {
 
 function piadinasUsed(who, exceptDay, exceptMeal) {
   return Object.entries(S.menu[who].d).reduce((total, [day, data]) => {
-    return total + Object.entries(data.composition || {}).filter(([meal, item]) =>
-      !(Number(day) === exceptDay && meal === exceptMeal) && item.carb === "piadina"
-    ).length;
+    return total + Object.entries(data.composition || {}).reduce((sum, [meal, item]) => {
+      if (Number(day) === exceptDay && meal === exceptMeal) return sum;
+      if (item.carb === "piadina") return sum + 1;
+      if (Array.isArray(item.items)) {
+        return sum + item.items
+          .filter(x => x.group === "cereali" && x.food === "piadina")
+          .reduce((s, x) => s + (x.unit === "pz" ? (Number(x.qty) || 0) : (Number(x.qty) || 0) / 100), 0);
+      }
+      return sum;
+    }, 0);
   }, 0);
+}
+
+function countCategoryFromName(name) {
+  const n = String(name || "").toLowerCase();
+  if (/soia disidratata|tofu|tempeh/.test(n)) return "tofu";
+  if (/legum/.test(n)) return "legumi";
+  if (/uov|albume/.test(n)) return "uova";
+  if (/burger|polpett/.test(n)) return "burger";
+  if (/formaggio fresco|ricotta|mozzarella|stracchino|fiocchi di latte|philadelphia|robiola|crescenza|feta/.test(n)) return "fresco";
+  if (/formaggio stagionato|parmigiano|grana|pecorino|groviera|emmental/.test(n)) return "stag";
+  if (/seitan/.test(n)) return "seitan";
+  if (/ultra-processat|affettat|prosciutto|bresaola|fesa|wurstel|bastoncini/.test(n)) return "ultra";
+  if (/pesce|salmone|tonno|merluzzo|merluzzi|orata|branzino|sgombro|gamber|calamar|polpo|platessa/.test(n)) return "pesce";
+  if (/carne bianca|pollo|tacchino|coniglio/.test(n)) return "carneb";
+  if (/carne rossa|manzo|vitello|maiale|bovino/.test(n)) return "carner";
+  if (/piadina/.test(n)) return "piadina";
+  return null;
+}
+
+function countPortionsFromItem(key, qty, unit) {
+  const q = Number(qty) || 0;
+  if (q <= 0) return 0;
+  if (unit === "porz.") return q;
+  if (key === "piadina") return unit === "pz" ? q : q / 100;
+  if (key === "uova") return unit === "pz" ? q / 2 : q / 275;
+  if (key === "legumi") return q >= 90 ? q / 135 : q / 45;
+  if (key === "tofu") return q <= 50 ? q / 35 : q / 95;
+  if (key === "seitan") return q / 95;
+  if (key === "burger") return q / 100;
+  if (key === "fresco") return q / 105;
+  if (key === "stag") return q / 50;
+  if (key === "ultra") return q / 50;
+  if (key === "pesce") return q / 142;
+  if (key === "carneb" || key === "carner") return q / 105;
+  return 1;
 }
 
 function counts(w, pl) {
   const c = {};
+  const addCount = (key, amount) => {
+    if (!key || !amount) return;
+    c[key] = (c[key] || 0) + amount;
+  };
+
   for (let i = 0; i < 7; i++) {
     const d = S.menu[w].d[i] || {};
     for (const x of ["ci", "dol", "al"]) {
-      if (d[x]) c[x] = (c[x] || 0) + 1;
+      if (d[x]) addCount(x, 1);
     }
+
     for (const [m] of MEALS) {
       const op = d[m] && byId(pl.meals[m], d[m]);
-      if (!op) continue;
-      const config = freeConfig(d, m, op, w, pl);
-      for (const item of config.items) {
-        if (item.group === "secondo") {
-          const key = item.key || FREE_SECOND_EQUIVALENTS[item.food]?.key || op.k;
-          c[key] = (c[key] || 0) + (Number(item.portions) || 1);
+      const config = d.composition?.[m];
+
+      if (!op && !config?.items) continue;
+
+      if (op?.k === "pf" && !config?.items) {
+        addCount("pf", 1);
+        continue;
+      }
+
+      if (config?.items) {
+        if (op?.k === "pf") addCount("pf", 1);
+        for (const item of config.items) {
+          const qty = Number(item.qty) || 0;
+          if (qty <= 0) continue;
+          if (item.group === "secondo") {
+            const key = item.key || FREE_SECOND_EQUIVALENTS[item.food]?.key || countCategoryFromName(item.food);
+            if (key && key !== "latte-yogurt" && key !== "altro") {
+              addCount(key, Number(item.portions) || 1);
+            }
+          } else if (item.group === "cereali" && item.food === "piadina") {
+            addCount("piadina", item.unit === "pz" ? qty : qty / 100);
+          }
         }
-        if (item.group === "cereali" && item.food === "piadina") c.piadina = (c.piadina || 0) + (Number(item.qty) || 0);
+      } else if (op) {
+        if (op.k && op.k !== "altro") {
+          addCount(op.k, 1);
+        }
+        for (const [name, qty, unit] of op.i) {
+          const cat = countCategoryFromName(name);
+          if (!cat) continue;
+          if (op.k && op.k !== "altro" && cat === op.k) continue;
+          addCount(cat, countPortionsFromItem(cat, qty, unit));
+        }
       }
     }
+
+    for (const exItem of (d.ex || [])) {
+      const q = Number(exItem.q) || 0;
+      if (q <= 0) continue;
+      const name = exItem.n || "";
+      if (/cioccolat/i.test(name)) addCount("ci", exItem.u === "g" ? q / 10 : q);
+      else if (/dolc/i.test(name)) addCount("dol", exItem.u === "g" ? q / 60 : q);
+      else if (/alcol|vino|birra|spritz|amaro|cocktail/i.test(name)) addCount("al", q);
+      else if (/pasto libero|pizza/i.test(name)) addCount("pf", q);
+      else {
+        const cat = countCategoryFromName(name);
+        if (cat) addCount(cat, countPortionsFromItem(cat, q, exItem.u));
+      }
+    }
+  }
+
+  for (const k of Object.keys(c)) {
+    c[k] = Math.round(c[k] * 100) / 100;
   }
   return c;
 }
@@ -2562,16 +2653,17 @@ function menuView() {
 
   const overCount = Object.entries(pl.kmax).filter(([k, max]) => (cnt[k] || 0) > max).length
     + Object.entries(pl.xmax || {}).filter(([k, max]) => (cnt[k] || 0) > max).length;
+  const fmtFreq = n => String(Math.round((Number(n) || 0) * 100) / 100).replace(".", ",");
   const frequencyItem = (name, count, max, minimum = false) => {
-    const state = !minimum && count > max ? "over" : !minimum && count >= max ? "full" : "";
+    const state = minimum ? (count >= max ? "minimum" : "") : (count > max ? "over" : count >= max ? "full" : "");
     const progress = Math.min(100, max ? count / max * 100 : 0);
     const note = minimum ? (count >= max ? "Obiettivo raggiunto" : "Obiettivo minimo")
-      : count > max ? `Limite superato (+${count - max})`
+      : count > max ? `Limite superato (+${fmtFreq(count - max)})`
         : count === max ? "Al limite"
-          : count === 0 ? "Non pianificato" : `${max - count} disponibili`;
+          : count === 0 ? "Non pianificato" : `${fmtFreq(max - count)} disponibili`;
     return `<article class="frequency-item ${state}">
       <span class="frequency-name">${esc(name)}</span>
-      <b class="frequency-count">${count} / ${minimum ? "min. " : ""}${max}</b>
+      <b class="frequency-count">${fmtFreq(count)} / ${minimum ? "min. " : ""}${fmtFreq(max)}</b>
       <span class="frequency-progress" style="--progress:${progress}%"><i style="width:${progress}%"></i></span>
       <small>${note}</small>
     </article>`;
