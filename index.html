@@ -2238,58 +2238,135 @@ function menuView() {
   h += `</div>`;
 
   const consumed = { cereali: 0, secondo: 0, grassi: 0, frutta: 0, verdura: 0 };
+
+  const fatEquivalentGrams = (name, qty) => {
+    const q = Number(qty) || 0;
+    if (/^Avocado/i.test(name)) return q * (10 / 50);
+    if (/^Cocco fresco/i.test(name)) return q * (10 / 35);
+    if (/^Cocco/i.test(name)) return q * (10 / 15);
+    if (/^(Frutta secca|Semi|Crema di frutta secca|Noci|Mandorle|Pistacchi)/i.test(name)) return q * (10 / 15);
+    if (/^Olio o frutta secca/i.test(name)) return q;
+    if (/^(Olio|Burro di arachidi)/i.test(name)) return q;
+    return 0;
+  };
+
   for (const [meal] of MEALS) {
     const optionId = d[meal];
     const op = optionId && byId(pl.meals[meal], optionId);
-    if (!op || op.k === "pf") continue;
-    const items = composedMealItems(op, meal, d, pl);
-    consumed.cereali += starchEquivalent(items);
-    consumed.grassi += items.reduce((sum, item) => {
-      if (!isFatItem(item)) return sum;
-      return sum + (item[2] === "g" ? item[1] : 0);
-    }, 0);
-    if (meal === "pra" || meal === "cen") {
-      if (items.some(isProteinItem) && op.k !== "pf") consumed.secondo += 1;
-      if (!items.some(isFatItem)) consumed.grassi += pl.oil || 15;
+    const config = d.composition?.[meal];
+
+    if (!op && !config?.items) continue;
+    if (op?.k === "pf" && !config?.items) continue;
+
+    if (config?.items) {
+      for (const item of config.items) {
+        const qty = Number(item.qty) || 0;
+        if (qty <= 0) continue;
+
+        if (item.group === "cereali") {
+          consumed.cereali += cerealEquivalentFromItem(item);
+        } else if (item.group === "secondo") {
+          if (isSecondDairyFood(item.food)) {
+            consumed.secondo += qty >= 150 ? 1 : qty >= 125 ? 0.5 : qty / 150;
+          } else {
+            consumed.secondo += Number(item.portions) || 0;
+          }
+        } else if (item.group === "grassi") {
+          const meta = FREE_FAT_EQUIVALENTS[item.food];
+          const refQty = meta?.qty || 10;
+          consumed.grassi += (qty / refQty) * 10;
+        } else if (item.group === "latte-yogurt") {
+          consumed.secondo += qty >= 250 ? 1 : qty >= 125 ? 0.5 : qty / 250;
+        } else if (item.group === "frutta") {
+          consumed.frutta += qty;
+        } else if (item.group === "verdura") {
+          consumed.verdura += qty;
+        }
+      }
+    } else if (op) {
+      const items = op.i;
+      consumed.cereali += starchEquivalent(items);
+      consumed.grassi += items.reduce((sum, item) => sum + fatEquivalentGrams(item[0], item[1]), 0);
+
+      if ((meal === "pra" || meal === "cen") && op.k !== "pf") {
+        if (items.some(isProteinItem)) consumed.secondo += 1;
+        if (!items.some(isFatItem)) consumed.grassi += pl.oil || 15;
+        consumed.verdura += 1;
+      }
+      if (meal === "col" && items.some(item => /^Secondo a scelta/.test(item[0]))) consumed.secondo += 1;
+      if ((meal === "spu" || meal === "mer") && items.some(item => /^Secondo a scelta/.test(item[0]))) consumed.secondo += 0.5;
+
+      for (const item of items) {
+        if (isDairyItem(item)) consumed.secondo += item[1] >= 250 ? 1 : item[1] >= 125 ? 0.5 : item[1] / 250;
+        if (isFruitItem(item)) consumed.frutta += Number(item[1]) || 0;
+      }
     }
-    if (meal === "col" && items.some(item => /^Secondo a scelta/.test(item[0]))) consumed.secondo += 1;
-    if ((meal === "spu" || meal === "mer") && items.some(item => /^Secondo a scelta/.test(item[0]))) consumed.secondo += 0.5;
-    for (const item of items) {
-      if (isDairyItem(item)) consumed.secondo += item[1] >= 250 ? 1 : item[1] >= 125 ? 0.5 : 0;
-      if (isFruitItem(item)) consumed.frutta += item[1];
-    }
-    if (meal === "pra" || meal === "cen") consumed.verdura += 1;
   }
+
   if (d.run && pl.run) {
     const km = Math.max(0, Number(d.run) || 0);
-    consumed.frutta += km * 175;
-    consumed.cereali += km * 20;
-    consumed.grassi += km * 10;
-    consumed.secondo += km * 0.5;
+    for (let r = 0; r < km; r++) {
+      const [name, qty, unit] = pl.run[r % 4];
+      if (isFruitItem([name])) consumed.frutta += Number(qty) || 0;
+      else if (isStarchItem([name])) consumed.cereali += starchEquivalent([[name, qty, unit]]);
+      else if (isFatItem([name])) consumed.grassi += fatEquivalentGrams(name, qty);
+      else if (/^Secondo a scelta/.test(name)) consumed.secondo += Number(qty) || 0;
+    }
   }
+
   if (d.cfOn || d.cyc) {
-    consumed.frutta += w === "m" ? 175 : 175;
-    consumed.cereali += w === "m" ? 60 : 90;
+    const quick = !!d.cfQuick;
+    const cerealCounts = d.cfCereals || {};
+    const composedCereals = Object.values(cerealCounts).reduce((sum, n) => sum + (Number(n) || 0) * 30, 0);
+
+    if (d.cfFruit !== "none") consumed.frutta += 175;
+    consumed.cereali += composedCereals + (quick ? 30 : 0);
     consumed.grassi += w === "m" ? 10 : 15;
     consumed.secondo += w === "m" ? 1 : 1.5;
   }
-  consumed.cereali = roundUpToTen(consumed.cereali);
-  consumed.grassi = roundUpToTen(consumed.grassi);
-  consumed.frutta = roundUpToTen(consumed.frutta);
-  consumed.secondo = Math.round(consumed.secondo * 2) / 2;
+
+  for (const exItem of (d.ex || [])) {
+    const q = Number(exItem.q) || 0;
+    if (q <= 0) continue;
+    const name = exItem.n || "";
+    if (isFruitItem([name]) || /frutta/i.test(name)) consumed.frutta += q;
+    else if (isStarchItem([name]) || /pasta|riso|pane|cereali|patate|fette|gallette|biscotti/i.test(name)) {
+      consumed.cereali += starchEquivalent([[name, q, exItem.u]]);
+    } else if (isFatItem([name]) || /olio|noci|mandorle|avocado|burro/i.test(name)) {
+      consumed.grassi += fatEquivalentGrams(name, q);
+    } else if (exItem.u === "porz." && /verdura|insalata|ortaggi/i.test(name)) {
+      consumed.verdura += q;
+    } else if (exItem.u === "porz.") {
+      consumed.secondo += q;
+    }
+  }
+
+  consumed.cereali = Math.round(consumed.cereali);
+  consumed.grassi = Math.round(consumed.grassi);
+  consumed.frutta = Math.round(consumed.frutta);
+  consumed.secondo = Math.round(consumed.secondo * 4) / 4;
+
+  const hasIntenseTraining = !!(d.cfOn || d.cyc);
+  const runKm = Math.max(0, Number(d.run) || 0);
 
   const needsTable = w === "m"
     ? {
         min: { cereali: 200, secondo: 2, grassi: 40, frutta: 300, verdura: 2 },
-        max: { cereali: d.cfOn ? 350 : 290, secondo: d.cfOn ? 4.5 : 3.5, grassi: d.cfOn ? 70 : 60, frutta: d.cfOn ? 600 : 400, verdura: null }
+        max: {
+          cereali: hasIntenseTraining ? 350 : 290 + Math.min(runKm, 4) * 5,
+          secondo: hasIntenseTraining ? 4.5 : 3.5 + (runKm >= 4 ? 0.5 : 0),
+          grassi: hasIntenseTraining ? 70 : 60 + (runKm >= 3 ? 10 : 0),
+          frutta: hasIntenseTraining ? 600 : 400 + (runKm >= 1 ? 175 : 0),
+          verdura: null
+        }
       }
     : {
         min: { cereali: 220, secondo: 2, grassi: 55, frutta: 300, verdura: 2 },
         max: {
-          cereali: (d.cfOn || d.cyc) ? 410 : d.run >= 4 ? 340 : 320 + (d.run || 0) * 5,
-          secondo: (d.cfOn || d.cyc) ? 4.5 : d.run >= 4 ? 3.5 : 3 + (d.run || 0) * 0.125,
-          grassi: (d.cfOn || d.cyc) ? 110 : d.run >= 4 ? 105 : 95 + (d.run || 0) * 2.5,
-          frutta: (d.cfOn || d.cyc) ? 800 : d.run ? Math.min(800, 600 + (d.run || 0) * 50) : 600,
+          cereali: hasIntenseTraining ? 410 : runKm >= 4 ? 340 : 320 + runKm * 5,
+          secondo: hasIntenseTraining ? 4.5 : runKm >= 4 ? 3.5 : 3 + runKm * 0.125,
+          grassi: hasIntenseTraining ? 110 : runKm >= 4 ? 105 : 95 + runKm * 2.5,
+          frutta: hasIntenseTraining ? 800 : runKm ? Math.min(800, 600 + runKm * 50) : 600,
           verdura: null
         }
       };
