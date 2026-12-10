@@ -779,15 +779,26 @@
     .breakfast-builder { display: grid; gap: 8px; }
     .breakfast-builder label { display: grid; grid-template-columns: minmax(0, 1fr) minmax(150px, 180px); align-items: center; gap: 8px; }
     .breakfast-builder label span { font-size: .75rem; }
-    .daily-needs { margin: 10px 0 12px; padding: 12px; border: 1px solid var(--line); border-radius: 15px; background: var(--card); }
-    .daily-needs-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
-    .daily-needs-heading b { font-size: .92rem; }
-    .daily-needs-heading small { color: var(--mut); }
+    .daily-needs { margin: 16px 0 18px; padding: 15px 17px; border: 1px solid var(--design-line); border-radius: 17px; background: var(--design-card); box-shadow: var(--design-shadow); }
+    .daily-needs-heading { display: flex; align-items: center; gap: 9px; margin-bottom: 10px; }
+    .daily-needs-heading > span:first-child { display: grid; width: 31px; height: 31px; place-items: center; border-radius: 9px; background: var(--design-lime); font-weight: 700; }
+    .daily-needs-heading > span:last-child { display: grid; min-width: 0; line-height: 1.2; }
+    .daily-needs-heading b { font-size: .95rem; }
+    .daily-needs-heading small { color: var(--design-muted); font-size: .72rem; }
     .daily-needs-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
-    .need-counter { min-width: 0; padding: 7px 4px; border: 1px solid var(--line); border-radius: 12px; text-align: center; background: var(--bg); }
-    .need-counter > span { display: block; min-height: 32px; font-size: .68rem; line-height: 1.15; color: var(--mut); }
-    .need-counter-controls { display: grid; grid-template-columns: 28px minmax(28px, 1fr) 28px; align-items: center; gap: 2px; margin-top: 5px; }
-    .need-counter-controls .btn { width: 28px; height: 28px; padding: 0; border: 1px solid var(--line); border-radius: 8px; box-shadow: none; }
+    .need-counter { display: grid; grid-template-columns: 1fr auto; gap: 3px 6px; min-width: 0; padding: 8px; border-radius: 12px; background: #eff2e9; color: var(--design-ink); }
+    .need-counter.full { background: #fff0cf; color: #754d16; }
+    .need-counter.over { border: 1px solid #f0c2c2; background: #fdeaea; color: #ad3030; }
+    .need-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .7rem; font-weight: 700; }
+    .need-count { grid-column: 1 / -1; font-size: .82rem; }
+    .need-progress { position: relative; grid-column: 1 / -1; height: 5px; margin: 2px 0; overflow: visible; border-radius: 999px; background: #d5ded0; }
+    .need-progress i { display: block; height: 100%; border-radius: inherit; background: #327052; }
+    .need-progress::after { position: absolute; top: 50%; left: var(--progress, 0%); width: 8px; height: 8px; border: 1px solid var(--design-card); border-radius: 50%; background: #327052; content: ""; transform: translate(-50%, -50%); }
+    .need-counter.full .need-progress i, .need-counter.full .need-progress::after { background: #ac752a; }
+    .need-counter.over .need-progress i, .need-counter.over .need-progress::after { background: #b43131; }
+    .need-counter small { grid-column: 1 / -1; color: var(--design-muted); font-size: .65rem; }
+    .need-controls { grid-column: 1 / -1; display: grid; grid-template-columns: 28px minmax(28px, 1fr) 28px; align-items: center; gap: 2px; }
+    .need-controls .btn { width: 28px; height: 28px; padding: 0; border: 1px solid var(--design-line); border-radius: 8px; background: var(--design-card); color: var(--design-green); box-shadow: none; font-weight: 700; }
     .need-counter-controls b { font-size: .78rem; }
     .meal-card .ic { color: var(--design-green); }
     .meal-card.m-col .ic { background: #f4eacb; }
@@ -896,10 +907,15 @@
       .shop-view > .shop-side { grid-column: 1; grid-row: auto; }
     }
     @media (max-width: 560px) {
-      .daily-needs-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 3px; }
-      .need-counter { padding-inline: 2px; }
-      .need-counter-controls { grid-template-columns: 24px minmax(20px, 1fr) 24px; }
-      .need-counter-controls .btn { width: 24px; height: 28px; }
+      .daily-needs { width: 100%; margin: 14px 0 18px; padding: 11px; border-radius: 15px; }
+      .daily-needs-heading { gap: 7px; margin-bottom: 7px; }
+      .daily-needs-heading > span:first-child { width: 28px; height: 28px; }
+      .daily-needs-heading b { font-size: .82rem; }
+      .daily-needs-heading small { font-size: .64rem; }
+      .daily-needs-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px; }
+      .need-counter { gap: 2px 4px; padding: 7px; border-radius: 10px; }
+      .need-name { font-size: .65rem; }
+      .need-count { font-size: .75rem; }
       .breakfast-builder label { grid-template-columns: minmax(0, 1fr); }
       .main-panel { padding: 10px 19px calc(88px + env(safe-area-inset-bottom, 0px)); }
       .topbar { gap: 15px; margin-bottom: 16px; }
@@ -1529,9 +1545,9 @@ const COMPOSE_FRUITS = [
 const COMPOSE_PROTEIN_KEYS = Object.fromEntries(COMPOSE_PROTEINS.map(([id,,,,, key]) => [id, key]));
 const isStarchItem = ([name]) => /^(Cereali \(pasta|Cereali$|Cereali da colazione$|Pane$|Patate$|Crackers\b)/i.test(name);
 const isProteinItem = ([name]) => /^(Legumi secchi|Tofu|Tempeh|Uova|Burger|Formaggio fresco|Formaggio stagionato|Seitan|Prodotto ultra-processato|Pesce fresco|Carne bianca|Carne rossa)/i.test(name);
-const isFatItem = ([name]) => /^(Frutta secca|Semi|Olio o frutta secca)/i.test(name);
+const isFatItem = ([name]) => /^(Frutta secca|Semi|Olio o frutta secca|Crema di frutta secca)/i.test(name);
 const isDairyItem = ([name]) => /^(Latte vaccino|Latte o bevanda vegetale|Latte vegetale|Yogurt bianco|Yogurt greco|Yogurt vegetale)/i.test(name);
-const isFruitItem = ([name]) => name === "Frutta fresca";
+const isFruitItem = ([name]) => /^Frutta fresca/.test(name);
 const composedState = (d, meal) => d.composition && d.composition[meal] || {};
 const hasCompositionChanges = state => Object.entries(state).some(([key, value]) => {
   if (key === "protein1Fraction") return false;
@@ -1907,23 +1923,44 @@ function menuView() {
   </div>`;
   h += `</div>`;
 
-  const needsMax = { cereali: 0, secondo: 0, grassi: 0, frutta: 3, verdura: 2 };
+  const needsMax = { cereali: 0, secondo: 0, grassi: 0, frutta: 0, verdura: 0 };
   for (const [meal] of MEALS) {
     const optionId = d[meal];
     const op = optionId && byId(pl.meals[meal], optionId);
     if (!op || op.k === "pf") continue;
     const items = composedMealItems(op, meal, d, pl);
     needsMax.cereali += starchEquivalent(items);
-    needsMax.grassi += items.reduce((sum, item) =>
-      !isFatItem(item) ? sum : sum + item[1] / (/^Olio o frutta secca/.test(item[0]) ? 10 : 15), 0);
+    needsMax.grassi += items.reduce((sum, item) => {
+      if (!isFatItem(item)) return sum;
+      return sum + item[1];
+    }, 0);
     if (meal === "pra" || meal === "cen") {
       if (items.some(isProteinItem) && op.k !== "pf") needsMax.secondo += 1;
-      if (!items.some(isFatItem)) needsMax.grassi += (pl.oil || 15) / 10;
+      if (!items.some(isFatItem)) needsMax.grassi += pl.oil || 15;
     }
+    if (meal === "col" && items.some(item => /^Secondo a scelta/.test(item[0]))) needsMax.secondo += 1;
     if ((meal === "spu" || meal === "mer") && items.some(item => /^Secondo a scelta/.test(item[0]))) needsMax.secondo += 0.5;
+    needsMax.frutta += items.reduce((sum, item) => isFruitItem(item) ? sum + item[1] / 175 : sum, 0);
+    if (meal === "pra" || meal === "cen") needsMax.verdura += 1;
+  }
+  if (d.run && pl.run) {
+    const km = Math.max(0, Number(d.run) || 0);
+    needsMax.frutta += km;
+    needsMax.cereali += km * 20;
+    needsMax.grassi += km * 10;
+    needsMax.secondo += km * 0.5;
+  }
+  if (d.cfOn || d.cyc) {
+    needsMax.frutta += 1;
+    needsMax.cereali += w === "m" ? 60 : 90;
+    needsMax.grassi += w === "m" ? 10 : 15;
+    needsMax.secondo += w === "m" ? 1 : 1.5;
   }
   needsMax.cereali = roundUpToTen(needsMax.cereali);
-  needsMax.grassi = roundUpToTen(needsMax.grassi * 10);
+  needsMax.grassi = roundUpToTen(needsMax.grassi);
+  needsMax.frutta = Math.round(needsMax.frutta * 2) / 2;
+  needsMax.frutta = Math.min(3, needsMax.frutta);
+  needsMax.verdura = Math.min(2, needsMax.verdura);
 
   d.needs = d.needs || {};
   const needsLabels = [
@@ -1935,8 +1972,8 @@ function menuView() {
   ];
   h += `<section class="daily-needs" aria-labelledby="daily-needs-title">
     <div class="daily-needs-heading">
-      <b id="daily-needs-title">Fabbisogno giornaliero</b>
-      <small>Massimo disponibile dai pasti pianificati</small>
+      <span aria-hidden="true">◷</span>
+      <span><b id="daily-needs-title">Fabbisogno giornaliero</b><small>Massimo disponibile dai pasti pianificati</small></span>
     </div>
     <div class="daily-needs-grid">
       ${needsLabels.map(([key, label, max, unit]) => {
@@ -1947,11 +1984,17 @@ function menuView() {
         d.needs[key] = value;
         const displayValue = step === 0.5 ? String(value).replace(".", ",") : value;
         const displayMax = step === 0.5 ? String(max).replace(".", ",") : max;
-        return `<article class="need-counter">
-          <span>${esc(label)}<br>${displayMax} ${unit} max</span>
-          <div class="need-counter-controls">
+        const progress = max > 0 ? Math.min(100, value / max * 100) : 0;
+        const state = max > 0 && value >= max ? "full" : "";
+        const note = max === 0 ? "Nessun pasto pianificato" : value >= max ? "Al massimo giornaliero" : `${step === 0.5 ? String((max - value).toFixed(1)).replace(".", ",") : max - value} ${unit} disponibili`;
+        return `<article class="need-counter ${state}">
+          <span class="need-name">${esc(label)}</span>
+          <b class="need-count">${displayValue} / ${displayMax} ${unit}</b>
+          <span class="need-progress" style="--progress:${progress}%"><i style="width:${progress}%"></i></span>
+          <small>${esc(note)}</small>
+          <div class="need-controls">
             <button type="button" class="btn" data-a="needm" data-k="${key}" ${value <= 0 ? "disabled" : ""} aria-label="Riduci ${esc(label)}">−</button>
-            <b>${displayValue}</b>
+            <span></span>
             <button type="button" class="btn" data-a="needp" data-k="${key}" ${value >= max ? "disabled" : ""} aria-label="Aumenta ${esc(label)}">+</button>
           </div>
         </article>`;
