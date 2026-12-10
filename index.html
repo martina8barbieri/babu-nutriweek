@@ -2353,20 +2353,20 @@ function menuView() {
 
   const needsTable = w === "m"
     ? {
-        min: { cereali: 200, secondo: 2, grassi: 40, frutta: 300, verdura: 2 },
+        min: { cereali: 200, secondo: 4, grassi: 40, frutta: 300, verdura: 2 },
         max: {
           cereali: hasIntenseTraining ? 350 : 290 + Math.min(runKm, 4) * 5,
-          secondo: hasIntenseTraining ? 4.5 : 3.5 + (runKm >= 4 ? 0.5 : 0),
+          secondo: 4.5 + (hasIntenseTraining ? 1 : 0) + (runKm >= 4 ? 0.5 : 0),
           grassi: hasIntenseTraining ? 70 : 60 + (runKm >= 3 ? 10 : 0),
           frutta: hasIntenseTraining ? 600 : 400 + (runKm >= 1 ? 175 : 0),
           verdura: null
         }
       }
     : {
-        min: { cereali: 220, secondo: 2, grassi: 55, frutta: 300, verdura: 2 },
+        min: { cereali: 220, secondo: 4, grassi: 55, frutta: 300, verdura: 2 },
         max: {
           cereali: hasIntenseTraining ? 410 : runKm >= 4 ? 340 : 320 + runKm * 5,
-          secondo: hasIntenseTraining ? 4.5 : runKm >= 4 ? 3.5 : 3 + runKm * 0.125,
+          secondo: 4.5 + (hasIntenseTraining ? 1.5 : 0) + (runKm >= 4 ? 0.5 : runKm * 0.125),
           grassi: hasIntenseTraining ? 110 : runKm >= 4 ? 105 : 95 + runKm * 2.5,
           frutta: hasIntenseTraining ? 800 : runKm ? Math.min(800, 600 + runKm * 50) : 600,
           verdura: null
