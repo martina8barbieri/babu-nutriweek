@@ -1799,7 +1799,7 @@ function counts(w, pl) {
     for (const x of ["ci", "dol", "al"]) {
       if (d[x]) c[x] = (c[x] || 0) + 1;
     }
-    for (const m of ["pra", "cen"]) {
+    for (const [m] of MEALS) {
       const op = d[m] && byId(pl.meals[m], d[m]);
       if (!op) continue;
       const config = freeConfig(d, m, op, w, pl);
@@ -1970,13 +1970,14 @@ const FREE_CATALOG_LABELS = {
 const freeTargetForGroup = (group, meal, who, pl, op) => {
   if (group === "cereali") {
     if (meal === "col") return 50;
+    if (meal === "spu" || meal === "mer") return 20;
     if (meal === "pra") return who === "p" ? 100 : 80;
     if (meal === "cen") return who === "p" ? 80 : 80;
   }
-  if (group === "secondo") return 1;
-  if (group === "grassi") return (meal === "pra" || meal === "cen") ? (pl.oil || (who === "p" ? 20 : 15)) : 0;
-  if (group === "latte-yogurt") return meal === "col" ? 250 : 0;
-  if (group === "frutta") return meal === "col" ? 175 : 0;
+  if (group === "secondo") return (meal === "spu" || meal === "mer") ? 0.5 : 1;
+  if (group === "grassi") return (meal === "pra" || meal === "cen") ? (pl.oil || (who === "p" ? 20 : 15)) : (meal === "spu" || meal === "mer") ? 10 : 0;
+  if (group === "latte-yogurt") return meal === "col" ? 250 : (meal === "spu" || meal === "mer") ? 125 : 0;
+  if (group === "frutta") return (meal === "col" || meal === "spu" || meal === "mer") ? 175 : 0;
   if (group === "verdura") return (meal === "pra" || meal === "cen") ? 1 : 0;
   return 0;
 };
@@ -2058,7 +2059,7 @@ function freeSplitItems(config, meal, who, pl) {
 }
 
 function mealComposer(meal, op, d, who, pl) {
-  if (!["col", "pra", "cen"].includes(meal)) return "";
+  if (!["col", "spu", "mer", "pra", "cen"].includes(meal)) return "";
   const config = freeConfig(d, meal, op, who, pl);
   const coverage = freeCoverage(config, meal, who, pl);
   const groupLabels = {
@@ -2072,6 +2073,8 @@ function mealComposer(meal, op, d, who, pl) {
   };
   const groups = meal === "col"
     ? ["cereali", "secondo", "grassi", "latte-yogurt", "miele-marmellata", "frutta"]
+    : meal === "spu" || meal === "mer"
+      ? ["cereali", "secondo", "grassi", "latte-yogurt", "frutta"]
     : meal === "pra"
       ? ["cereali", "secondo", "grassi", "frutta", "verdura"]
       : ["cereali", "secondo", "grassi", "frutta", "verdura"];
@@ -2518,7 +2521,7 @@ function menuView() {
       </summary>
       <div class="meal-content">
         ${sel(pl.meals[m], cur, pl, cnt, m)}
-        ${["col", "pra", "cen"].includes(m) ? composerIsOpen
+        ${["col", "spu", "mer", "pra", "cen"].includes(m) ? composerIsOpen
           ? mealComposer(m, op || null, d, w, pl)
           : `<button type="button" class="btn meal-compose-toggle" data-a="toggleComposer" data-m="${m}">＋ Configura pasto con ingredienti liberi</button>`
           : ""}
