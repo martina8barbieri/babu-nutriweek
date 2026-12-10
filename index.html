@@ -802,6 +802,9 @@
     .need-counter small { grid-column: 1 / -1; color: var(--design-muted); font-size: .65rem; }
     .need-controls { grid-column: 1 / -1; display: grid; grid-template-columns: 28px minmax(28px, 1fr) 28px; align-items: center; gap: 2px; }
     .need-controls .btn { width: 28px; height: 28px; padding: 0; border: 1px solid var(--design-line); border-radius: 8px; background: var(--design-card); color: var(--design-green); box-shadow: none; font-weight: 700; }
+    .need-progress { --minimum-progress: 0%; }
+    .need-progress i { width: var(--progress) !important; }
+    .need-progress::before { position: absolute; left: var(--minimum-progress); top: -3px; width: 2px; height: 11px; border-radius: 2px; background: var(--design-ink); content: ""; z-index: 2; }
     .need-counter-controls b { font-size: .78rem; }
     .meal-card .ic { color: var(--design-green); }
     .meal-card.m-col .ic { background: #f4eacb; }
@@ -1546,8 +1549,8 @@ const COMPOSE_FRUITS = [
   ["frutti-rossi", "Frutti rossi"]
 ];
 const COMPOSE_PROTEIN_KEYS = Object.fromEntries(COMPOSE_PROTEINS.map(([id,,,,, key]) => [id, key]));
-const isStarchItem = ([name]) => /^(Cereali \(pasta|Cereali$|Cereali da colazione$|Pane$|Patate$|Crackers\b)/i.test(name);
-const isProteinItem = ([name]) => /^(Legumi secchi|Tofu|Tempeh|Uova|Burger|Formaggio fresco|Formaggio stagionato|Seitan|Prodotto ultra-processato|Pesce fresco|Carne bianca|Carne rossa)/i.test(name);
+const isStarchItem = ([name]) => /^(Cereali \(pasta|Cereali$|Cereali da colazione$|Pane$|Patate$|Crackers\b|Biscotti$|Dolce$|Barretta$)/i.test(name);
+const isProteinItem = ([name]) => /^(Legumi secchi|Legumi cotti|Tofu|Tempeh|Uova|Burger|Formaggio fresco|Formaggio stagionato|Seitan|Prodotto ultra-processato|Pesce fresco|Carne bianca|Carne rossa)/i.test(name);
 const isFatItem = ([name]) => /^(Frutta secca|Semi|Olio extravergine|Olio o frutta secca|Crema di frutta secca|Burro di arachidi)/i.test(name);
 const isDairyItem = ([name]) => /^(Latte vaccino|Latte o bevanda vegetale|Latte vegetale|Yogurt bianco|Yogurt greco|Yogurt vegetale)/i.test(name);
 const isFruitItem = ([name]) => /^Frutta fresca/.test(name);
@@ -1563,6 +1566,8 @@ const starchEquivalent = items => items.reduce((sum, item) => {
   if (name === "Pane") return sum + amount * 0.77;
   if (name === "Patate") return sum + amount / 4;
   if (/^Crackers\b/.test(name)) return sum + amount / 0.65;
+  if (name === "Biscotti" || name === "Dolce") return sum + amount;
+  if (name === "Barretta") return sum + amount / 2;
   return sum;
 }, 0);
 const roundUpToTen = value => Math.ceil((Number(value) || 0) / 10) * 10;
@@ -1588,71 +1593,40 @@ function composedMealItems(op, meal, d, pl) {
   const state = composedState(d, meal);
   let items = op.i.map(item => [...item]);
 
-  if (meal === "col" && state.cerealGrams !== undefined) {
-    items = items.filter(item => !isStarchItem(item));
-    const grams = Number(state.cerealGrams);
-    if (grams > 0) items.push(["Cereali da colazione", grams, "g"]);
-  }
-
-  if (meal === "col" && state.breakfastDairy) {
-    items = items.filter(item => !isDairyItem(item));
-    const match = COMPOSE_BREAKFAST_DAIRIES.find(([id]) => id === state.breakfastDairy);
-    if (match) {
-      const [id, label] = match;
-      const yogurt = id.includes("yogurt");
-      const grams = /250/.test(id) ? 250 : 125;
-      items.push([label.startsWith("Latte") ? (id.includes("vaccino") ? "Latte vaccino" : "Latte vegetale") : (id.includes("vaccino") ? "Yogurt vaccino" : "Yogurt vegetale"), grams, yogurt ? "g" : "ml"]);
+  if (meal === "col") {
+    if (state.cerealGrams !== undefined) {
+      items = items.filter(item => !isStarchItem(item));
+      if (Number(state.cerealGrams) > 0) items.push(["Cereali da colazione", Number(state.cerealGrams), "g"]);
     }
-  }
-
-  if (meal === "col" && state.sweetAmount !== undefined) {
-    items = items.filter(item => !/^Marmellata o miele/.test(item[0]));
-    if (Number(state.sweetAmount) > 0) items.push([state.sweetType === "marmellata" ? "Marmellata" : "Miele", Number(state.sweetAmount), "g"]);
-  }
-
-  if (meal === "col" && state.breakfastFat) {
-    items = items.filter(item => !isFatItem(item));
-    if (state.breakfastFat === "olio") items.push(["Olio extravergine", 10 * (Number(state.breakfastFatUnits) || 1), "g"]);
-    if (state.breakfastFat === "arachidi") items.push(["Burro di arachidi", 10 * (Number(state.breakfastFatUnits) || 1), "g"]);
-  }
-
-  if (meal === "col" && (
-    state.breakfastMilkVaccino !== undefined || state.breakfastYogurtVaccino !== undefined ||
-    state.breakfastMilkVegetale !== undefined || state.breakfastYogurtVegetale !== undefined
-  )) {
-    items = items.filter(item => !isDairyItem(item));
-    const dairySteps = [
+    if (state.fruitGrams !== undefined) {
+      items = items.filter(item => !isFruitItem(item));
+      if (Number(state.fruitGrams) > 0) items.push(["Frutta fresca di stagione", Number(state.fruitGrams), "g"]);
+    }
+    const dairyKeys = [
       ["breakfastMilkVaccino", "Latte vaccino", "ml"],
       ["breakfastYogurtVaccino", "Yogurt vaccino", "g"],
       ["breakfastMilkVegetale", "Latte vegetale", "ml"],
       ["breakfastYogurtVegetale", "Yogurt vegetale", "g"]
     ];
-    for (const [key, name, unit] of dairySteps) {
-      const amount = Number(state[key]) || 0;
-      if (amount > 0) items.push([name, amount, unit]);
+    if (dairyKeys.some(([key]) => state[key] !== undefined)) {
+      items = items.filter(item => !isDairyItem(item));
+      dairyKeys.forEach(([key, name, unit]) => {
+        if (Number(state[key]) > 0) items.push([name, Number(state[key]), unit]);
+      });
+    }
+    if (state.honeyGrams !== undefined || state.jamGrams !== undefined) {
+      items = items.filter(item => !/^Marmellata o miele|^Miele|^Marmellata/.test(item[0]));
+      if (Number(state.honeyGrams) > 0) items.push(["Miele", Number(state.honeyGrams), "g"]);
+      if (Number(state.jamGrams) > 0) items.push(["Marmellata", Number(state.jamGrams), "g"]);
+    }
+    if (state.peanutButterGrams !== undefined || state.oilGrams !== undefined || state.nutsGrams !== undefined) {
+      items = items.filter(item => !isFatItem(item));
+      if (Number(state.peanutButterGrams) > 0) items.push(["Burro di arachidi", Number(state.peanutButterGrams), "g"]);
+      if (Number(state.oilGrams) > 0) items.push(["Olio extravergine", Number(state.oilGrams), "g"]);
+      if (Number(state.nutsGrams) > 0) items.push(["Frutta secca", Number(state.nutsGrams), "g"]);
     }
   }
 
-  if (meal === "col" && (state.peanutButterGrams !== undefined || state.oilGrams !== undefined)) {
-    items = items.filter(item => !isFatItem(item));
-    const peanutButter = Number(state.peanutButterGrams) || 0;
-    const oil = Number(state.oilGrams) || 0;
-    if (peanutButter > 0) items.push(["Burro di arachidi", peanutButter, "g"]);
-    if (oil > 0) items.push(["Olio extravergine", oil, "g"]);
-  }
-
-  if (meal === "col" && state.fruitPortions !== undefined) {
-    items = items.map(item => isFruitItem(item)
-      ? ["Frutta fresca di stagione", Math.round(175 * Number(state.fruitPortions)), "g"]
-      : item
-    );
-  }
-
-  if (meal === "col" && state.fruitGrams !== undefined) {
-    items = items.filter(item => !isFruitItem(item));
-    const grams = Number(state.fruitGrams) || 0;
-    if (grams > 0) items.push(["Frutta fresca di stagione", grams, "g"]);
-  }
 
   if (state.carb && state.carb !== "piano") {
     const equivalent = starchEquivalent(items);
@@ -1786,23 +1760,34 @@ function mealComposer(meal, op, d, who, pl) {
   </select>`;
 
   if (meal === "col") {
-    const cerealGrams = state.cerealGrams === undefined ? 50 : Number(state.cerealGrams);
-    const fruitGrams = state.fruitGrams === undefined ? 175 : Number(state.fruitGrams);
-    const sweetAmount = state.sweetAmount === undefined ? 0 : Number(state.sweetAmount);
+    const originalFruit = op.i.find(([name]) => isFruitItem([name]));
+    const originalCereal = starchEquivalent(op.i);
+    const dairyAmount = name => op.i.find(([itemName]) => itemName === name)?.[1] || 0;
+    const cerealGrams = state.cerealGrams === undefined ? roundUpToTen(originalCereal) : Number(state.cerealGrams);
+    const fruitGrams = state.fruitGrams === undefined ? (originalFruit ? Number(originalFruit[1]) : 0) : Number(state.fruitGrams);
     const peanutButterGrams = state.peanutButterGrams === undefined ? 0 : Number(state.peanutButterGrams);
     const oilGrams = state.oilGrams === undefined ? 0 : Number(state.oilGrams);
+    const nutsGrams = state.nutsGrams === undefined
+      ? op.i.filter(([name]) => /Frutta secca|Crema di frutta secca/.test(name)).reduce((sum, [, amount]) => sum + amount, 0)
+      : Number(state.nutsGrams);
+    const honeyGrams = state.honeyGrams === undefined
+      ? op.i.find(([name]) => /Miele|marmellata|sciroppo/i.test(name) && /miele/i.test(name))?.[1] || 0
+      : Number(state.honeyGrams);
+    const jamGrams = state.jamGrams === undefined
+      ? op.i.find(([name]) => /Marmellata|sciroppo/i.test(name))?.[1] || 0
+      : Number(state.jamGrams);
     const dairyValues = {
-      breakfastMilkVaccino: state.breakfastMilkVaccino === undefined ? 125 : Number(state.breakfastMilkVaccino),
-      breakfastYogurtVaccino: state.breakfastYogurtVaccino === undefined ? 0 : Number(state.breakfastYogurtVaccino),
-      breakfastMilkVegetale: state.breakfastMilkVegetale === undefined ? 0 : Number(state.breakfastMilkVegetale),
-      breakfastYogurtVegetale: state.breakfastYogurtVegetale === undefined ? 0 : Number(state.breakfastYogurtVegetale)
+      breakfastMilkVaccino: state.breakfastMilkVaccino === undefined ? dairyAmount("Latte vaccino") : Number(state.breakfastMilkVaccino),
+      breakfastYogurtVaccino: state.breakfastYogurtVaccino === undefined ? dairyAmount("Yogurt bianco") : Number(state.breakfastYogurtVaccino),
+      breakfastMilkVegetale: state.breakfastMilkVegetale === undefined ? dairyAmount("Latte vegetale") : Number(state.breakfastMilkVegetale),
+      breakfastYogurtVegetale: state.breakfastYogurtVegetale === undefined ? dairyAmount("Yogurt vegetale bianco") : Number(state.breakfastYogurtVegetale)
     };
     const stepper = (label, group, value, step, unit, max) => `<div class="breakfast-line">
       <span>${esc(label)}</span>
       <div class="breakfast-stepper">
-        <button type="button" class="btn" data-a="breakfastStep" data-m="${meal}" data-group="${group}" data-step="-${step}" ${value <= 0 ? "disabled" : ""} aria-label="Riduci ${esc(label)}">−</button>
+        <button type="button" class="btn" data-a="breakfastStep" data-m="${meal}" data-group="${group}" data-current="${value}" data-step="-${step}" ${value <= 0 ? "disabled" : ""} aria-label="Riduci ${esc(label)}">−</button>
         <b>${value} ${unit}</b>
-        <button type="button" class="btn" data-a="breakfastStep" data-m="${meal}" data-group="${group}" data-step="${step}" ${value >= max ? "disabled" : ""} aria-label="Aumenta ${esc(label)}">+</button>
+        <button type="button" class="btn" data-a="breakfastStep" data-m="${meal}" data-group="${group}" data-current="${value}" data-step="${step}" ${value >= max ? "disabled" : ""} aria-label="Aumenta ${esc(label)}">+</button>
       </div>
     </div>`;
     components.push(`<div class="breakfast-builder">
@@ -1812,10 +1797,11 @@ function mealComposer(meal, op, d, who, pl) {
       ${stepper("Yogurt vaccino", "breakfastYogurtVaccino", dairyValues.breakfastYogurtVaccino, 125, "g", 500)}
       ${stepper("Latte vegetale di soia", "breakfastMilkVegetale", dairyValues.breakfastMilkVegetale, 125, "ml", 500)}
       ${stepper("Yogurt vegetale", "breakfastYogurtVegetale", dairyValues.breakfastYogurtVegetale, 125, "g", 500)}
-      ${stepper("Miele", "sweetAmount", state.sweetType === "miele" ? sweetAmount : 0, 10, "g", 100).replace('data-group="sweetAmount"', 'data-group="sweetAmount" data-sweet="miele"')}
-      ${stepper("Marmellata", "sweetAmount", state.sweetType === "marmellata" ? sweetAmount : 0, 10, "g", 100).replace('data-group="sweetAmount"', 'data-group="sweetAmount" data-sweet="marmellata"')}
+      ${stepper("Miele", "honeyGrams", honeyGrams, 10, "g", 100)}
+      ${stepper("Marmellata", "jamGrams", jamGrams, 10, "g", 100)}
       ${stepper("Burro di arachidi", "peanutButterGrams", peanutButterGrams, 10, "g", 100)}
       ${stepper("Olio extravergine", "oilGrams", oilGrams, 10, "g", 100)}
+      ${stepper("Frutta secca", "nutsGrams", nutsGrams, 10, "g", 100)}
     </div>`);
   }
 
@@ -1961,54 +1947,66 @@ function menuView() {
   </div>`;
   h += `</div>`;
 
-  const selectedMax = { cereali: 0, secondo: 0, grassi: 0, frutta: 0, verdura: 0 };
+  const consumed = { cereali: 0, secondo: 0, grassi: 0, frutta: 0 };
   for (const [meal] of MEALS) {
     const optionId = d[meal];
     const op = optionId && byId(pl.meals[meal], optionId);
     if (!op || op.k === "pf") continue;
     const items = composedMealItems(op, meal, d, pl);
-    selectedMax.cereali += starchEquivalent(items);
-    selectedMax.grassi += items.reduce((sum, item) => {
+    consumed.cereali += starchEquivalent(items);
+    consumed.grassi += items.reduce((sum, item) => {
       if (!isFatItem(item)) return sum;
-      return sum + item[1];
+      return sum + (item[2] === "g" ? item[1] : 0);
     }, 0);
     if (meal === "pra" || meal === "cen") {
-      if (items.some(isProteinItem) && op.k !== "pf") selectedMax.secondo += 1;
-      if (!items.some(isFatItem)) selectedMax.grassi += pl.oil || 15;
+      if (items.some(isProteinItem) && op.k !== "pf") consumed.secondo += 1;
+      if (!items.some(isFatItem)) consumed.grassi += pl.oil || 15;
     }
-    if (meal === "col" && items.some(item => /^Secondo a scelta/.test(item[0]))) selectedMax.secondo += 1;
-    if ((meal === "spu" || meal === "mer") && items.some(item => /^Secondo a scelta/.test(item[0]))) selectedMax.secondo += 0.5;
-    selectedMax.frutta += items.reduce((sum, item) => isFruitItem(item) ? sum + item[1] / 175 : sum, 0);
-    if (meal === "pra" || meal === "cen") selectedMax.verdura += 1;
+    if (meal === "col" && items.some(item => /^Secondo a scelta/.test(item[0]))) consumed.secondo += 1;
+    if ((meal === "spu" || meal === "mer") && items.some(item => /^Secondo a scelta/.test(item[0]))) consumed.secondo += 0.5;
+    for (const item of items) {
+      if (isDairyItem(item)) consumed.secondo += item[1] >= 250 ? 1 : item[1] >= 125 ? 0.5 : 0;
+      if (isFruitItem(item)) consumed.frutta += item[1];
+    }
   }
   if (d.run && pl.run) {
     const km = Math.max(0, Number(d.run) || 0);
-    selectedMax.frutta += km;
-    selectedMax.cereali += km * 20;
-    selectedMax.grassi += km * 10;
-    selectedMax.secondo += km * 0.5;
+    consumed.frutta += km * 175;
+    consumed.cereali += km * 20;
+    consumed.grassi += km * 10;
+    consumed.secondo += km * 0.5;
   }
   if (d.cfOn || d.cyc) {
-    selectedMax.frutta += 1;
-    selectedMax.cereali += w === "m" ? 60 : 90;
-    selectedMax.grassi += w === "m" ? 10 : 15;
-    selectedMax.secondo += w === "m" ? 1 : 1.5;
+    consumed.frutta += w === "m" ? 175 : 175;
+    consumed.cereali += w === "m" ? 60 : 90;
+    consumed.grassi += w === "m" ? 10 : 15;
+    consumed.secondo += w === "m" ? 1 : 1.5;
   }
-  selectedMax.cereali = roundUpToTen(selectedMax.cereali);
-  selectedMax.grassi = roundUpToTen(selectedMax.grassi);
-  selectedMax.frutta = Math.round(selectedMax.frutta * 2) / 2;
-  selectedMax.frutta = Math.min(3, selectedMax.frutta);
-  selectedMax.verdura = Math.min(2, selectedMax.verdura);
-  const needsMax = { ...selectedMax };
+  consumed.cereali = roundUpToTen(consumed.cereali);
+  consumed.grassi = roundUpToTen(consumed.grassi);
+  consumed.frutta = roundUpToTen(consumed.frutta);
+  consumed.secondo = Math.round(consumed.secondo * 2) / 2;
 
-  d.needs = d.needs || {};
-  d.needsManual = d.needsManual || {};
+  const needsTable = w === "m"
+    ? {
+        min: { cereali: 200, secondo: 2, grassi: 40, frutta: 300 },
+        max: { cereali: d.cfOn ? 350 : 290, secondo: d.cfOn ? 4.5 : 3.5, grassi: d.cfOn ? 70 : 60, frutta: d.cfOn ? 600 : 400 }
+      }
+    : {
+        min: { cereali: 220, secondo: 2, grassi: 55, frutta: 300 },
+        max: {
+          cereali: (d.cfOn || d.cyc) ? 410 : d.run >= 4 ? 340 : 320 + (d.run || 0) * 5,
+          secondo: (d.cfOn || d.cyc) ? 4.5 : d.run >= 4 ? 3.5 : 3 + (d.run || 0) * 0.125,
+          grassi: (d.cfOn || d.cyc) ? 110 : d.run >= 4 ? 105 : 95 + (d.run || 0) * 2.5,
+          frutta: (d.cfOn || d.cyc) ? 800 : d.run ? Math.min(800, 600 + (d.run || 0) * 50) : 600
+        }
+      };
+
   const needsLabels = [
-    ["cereali", "Cereali", needsMax.cereali, "g"],
-    ["secondo", "Secondo", needsMax.secondo, "porz."],
-    ["grassi", "Grassi", needsMax.grassi, "g"],
-    ["frutta", "Frutta", needsMax.frutta, "porz."],
-    ["verdura", "Verdura", needsMax.verdura, "porz."]
+    ["cereali", "Cereali", "g"],
+    ["secondo", "Secondo", "porz."],
+    ["grassi", "Grassi", "g"],
+    ["frutta", "Frutta", "g"]
   ];
   h += `<section class="daily-needs" aria-labelledby="daily-needs-title">
     <div class="daily-needs-heading">
@@ -2016,31 +2014,29 @@ function menuView() {
       <span><b id="daily-needs-title">Fabbisogno giornaliero</b><small>Massimo giornaliero del piano</small></span>
     </div>
     <div class="daily-needs-grid">
-      ${needsLabels.map(([key, label, max, unit]) => {
-        const step = key === "secondo" || key === "frutta" || key === "verdura" ? 0.5 : 10;
-        const selectedValue = selectedMax[key];
-        const manualValue = Number(d.needsManual[key]) || 0;
-        const value = Math.max(0, Math.min(max, selectedValue + manualValue));
-        d.needs[key] = value;
-        d.needsMax = d.needsMax || {};
-        d.needsMax[key] = max;
-        d.needsBase = d.needsBase || {};
-        d.needsBase[key] = selectedValue;
-        const displayValue = step === 0.5 ? String(value).replace(".", ",") : value;
-        const displayMax = step === 0.5 ? String(max).replace(".", ",") : max;
+      ${needsLabels.map(([key, label, unit]) => {
+        const min = needsTable.min[key];
+        const max = needsTable.max[key];
+        const value = consumed[key];
+        const displayValue = key === "secondo" ? String(value).replace(".", ",") : value;
+        const displayMin = key === "secondo" ? String(min).replace(".", ",") : min;
+        const displayMax = key === "secondo" ? String(max).replace(".", ",") : max;
         const progress = max > 0 ? Math.min(100, value / max * 100) : 0;
-        const state = max > 0 && value >= max ? "full" : "";
-        const note = max === 0 ? "Nessun pasto pianificato" : value >= max ? "Al massimo giornaliero" : `${step === 0.5 ? String((max - value).toFixed(1)).replace(".", ",") : max - value} ${unit} disponibili`;
+        const minimumProgress = max > 0 ? Math.min(100, min / max * 100) : 0;
+        const state = value > max ? "over" : value >= max ? "full" : "";
+        const note = value < min
+          ? `Sotto il minimo · ${key === "secondo" ? String((min - value).toFixed(1)).replace(".", ",") : min - value} ${unit} mancano`
+          : value > max
+            ? `Supera il massimo di ${key === "secondo" ? String((value - max).toFixed(1)).replace(".", ",") : value - max} ${unit}`
+            : value === max
+              ? "Al massimo"
+              : "Fabbisogno minimo raggiunto";
         return `<article class="need-counter ${state}">
           <span class="need-name">${esc(label)}</span>
           <b class="need-count">${displayValue} / ${displayMax} ${unit}</b>
-          <span class="need-progress" style="--progress:${progress}%"><i style="width:${progress}%"></i></span>
+          <span class="need-progress" style="--progress:${progress}%;--minimum-progress:${minimumProgress}%"><i style="width:${progress}%"></i></span>
+          <small>Min. ${displayMin} ${unit}</small>
           <small>${esc(note)}</small>
-          <div class="need-controls">
-            <button type="button" class="btn" data-a="needm" data-k="${key}" ${value <= 0 ? "disabled" : ""} aria-label="Riduci ${esc(label)}">−</button>
-            <span></span>
-            <button type="button" class="btn" data-a="needp" data-k="${key}" ${value >= max ? "disabled" : ""} aria-label="Aumenta ${esc(label)}">+</button>
-          </div>
         </article>`;
       }).join("")}
     </div>
@@ -2716,11 +2712,13 @@ document.addEventListener("click", async e => {
       breakfastYogurtVaccino: 500,
       breakfastMilkVegetale: 500,
       breakfastYogurtVegetale: 500,
-      sweetAmount: 100,
+      honeyGrams: 100,
+      jamGrams: 100,
       peanutButterGrams: 100,
-      oilGrams: 100
+      oilGrams: 100,
+      nutsGrams: 100
     };
-    const current = Number(state[group]) || 0;
+    const current = state[group] !== undefined ? Number(state[group]) : Number(b.dataset.current) || 0;
     const next = Math.max(0, Math.min(limits[group] || 250, current + step));
     if (next === 0) delete state[group];
     else state[group] = next;
@@ -2729,24 +2727,6 @@ document.addEventListener("click", async e => {
     }
     if (!Object.keys(state).length) delete d.composition[meal];
     if (!Object.keys(d.composition).length) delete d.composition;
-    saveLocal();
-  }
-  else if (a === "needp" || a === "needm") {
-    const d = dd(S.who, S.day);
-    d.needs = d.needs || {};
-    d.needsManual = d.needsManual || {};
-    d.needsMax = d.needsMax || {};
-    const key = b.dataset.k;
-    const step = ["secondo", "frutta", "verdura"].includes(key) ? 0.5 : 10;
-    const max = Number(d.needsMax[key]) || 0;
-    const base = Number(d.needsBase[key]) || 0;
-    const current = Number(d.needs[key]) || base;
-    const next = Math.max(0, Math.min(max, current + (a === "needp" ? step : -step)));
-    d.needsManual[key] = next - base;
-    d.needs[key] = next;
-    if (d.needs[key] === 0) delete d.needs[key];
-    if (d.needsManual[key] === 0) delete d.needsManual[key];
-    if (!Object.keys(d.needs).length) delete d.needs;
     saveLocal();
   }
   else if (a === "resetweek") {
