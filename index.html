@@ -793,6 +793,7 @@
     .free-stepper { grid-column: 2 / 5; display: grid; grid-template-columns: 34px minmax(70px, 1fr) 34px; align-items: center; text-align: center; }
     .free-stepper .btn { width: 34px; height: 34px; padding: 0; border: 1px solid var(--design-line); border-radius: 8px; background: var(--design-card); color: var(--design-green); box-shadow: none; font-weight: 700; }
     .free-stepper b { font-size: .72rem; }
+    .free-fixed { grid-column: 2 / 5; display: grid; place-items: center; min-height: 34px; margin: 0; border: 1px solid var(--design-line); border-radius: 8px; background: var(--design-card); color: var(--design-ink); font-size: .72rem; font-weight: 700; }
     .free-remove { width: 30px; height: 30px; padding: 0; }
     .free-add { justify-self: start; }
     .breakfast-builder { display: grid; gap: 8px; }
@@ -2128,7 +2129,7 @@ function mealComposer(meal, op, d, who, pl) {
           ${Object.entries(catalog).map(([food, info]) => `<option value="${esc(food)}" ${item.food === food ? "selected" : ""}>${esc(info.label)}</option>`).join("")}
         </select>
         ${group === "verdura"
-          ? `<b class="free-stepper"><span>1 porzione</span></b>`
+          ? `<b class="free-fixed">1 porzione</b>`
           : `<div class="free-stepper">
               <button type="button" class="btn" data-a="freeStep" data-m="${meal}" data-group="${group}" data-index="${itemIndex}" data-step="-${step}" ${((group === "secondo" ? (item.portions || 0) : item.qty || 0) <= 0) ? "disabled" : ""} aria-label="Riduci">−</button>
               <b>${esc(displayValue)}</b>
