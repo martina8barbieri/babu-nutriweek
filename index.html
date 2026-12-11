@@ -1355,6 +1355,14 @@ function migrateMealIds(menu) {
     if (!days) continue;
     for (const day of Object.values(days)) {
       if (!day) continue;
+      if (day.composition) {
+        for (const [meal, comp] of Object.entries(day.composition)) {
+          if (comp && !Array.isArray(comp.items)) {
+            delete day.composition[meal];
+          }
+        }
+        if (!Object.keys(day.composition).length) delete day.composition;
+      }
       for (const meal of ["pra", "cen"]) {
         const map = MEAL_ID_MIGRATION[who][meal];
         let changed = false;
@@ -2425,7 +2433,7 @@ function counts(w, pl) {
           if (item.group === "secondo") {
             const meta = FREE_SECOND_EQUIVALENTS[item.food];
             const key = meta?.key || item.key || countCategoryFromName(item.food);
-            const portions = item.portions !== undefined
+            const portions = item.portions !== undefined && item.portions !== null && !Number.isNaN(Number(item.portions))
               ? Number(item.portions)
               : countPortionsFromItem(key, qty, item.unit || meta?.unit || "g");
             addCount(key, portions);
@@ -3970,7 +3978,16 @@ document.addEventListener("click", async e => {
   else if (a === "weeknext") { changeWeek(1); }
   else if (a === "day") { S.day = +v; S.openMeal = null; S.pickerOpen = null; }
   else if (a === "clearday") {
+    const prevDay = S.menu[S.who].d[S.day] || {};
+    const hadPartnerBefore = Object.fromEntries(
+      MEALS.map(([m]) => [m, isMealOwned(otherPerson(S.who), S.day, m)])
+    );
     delete S.menu[S.who].d[S.day];
+    for (const [m] of MEALS) {
+      if (isMealFilled(prevDay, m)) {
+        mirrorMealToPartner(S.who, S.day, m, hadPartnerBefore[m]);
+      }
+    }
     saveLocal();
   }
   else if (a === "togglePicker") {
@@ -4046,27 +4063,36 @@ document.addEventListener("click", async e => {
   }
   else if (a === "resetComposer") {
     const d = dd(S.who, S.day);
+    const meal = b.dataset.m;
+    const hadPartnerBefore = isMealOwned(otherPerson(S.who), S.day, meal);
     if (d.composition) {
-      delete d.composition[b.dataset.m];
+      delete d.composition[meal];
       if (!Object.keys(d.composition).length) delete d.composition;
     }
+    mirrorMealToPartner(S.who, S.day, meal, hadPartnerBefore);
     saveLocal();
   }
   else if (a === "freeZero") {
     const d = dd(S.who, S.day);
+    const meal = b.dataset.m;
+    const hadPartnerBefore = isMealOwned(otherPerson(S.who), S.day, meal);
+    delete d[meal];
     d.composition = d.composition || {};
-    d.composition[b.dataset.m] = { base: null, items: [] };
+    d.composition[meal] = { base: null, items: [] };
+    mirrorMealToPartner(S.who, S.day, meal, hadPartnerBefore);
     saveLocal();
   }
   else if (a === "freeReset") {
     const d = dd(S.who, S.day);
     const meal = b.dataset.m;
+    const hadPartnerBefore = isMealOwned(otherPerson(S.who), S.day, meal);
     const pl = getPlan(S.who);
     const op = d[meal] && byId(pl.meals[meal], d[meal]);
     d.composition = d.composition || {};
     d.composition[meal] = op
       ? { base: op.id, items: proposalItemsToFree(op, meal, S.who, pl) }
       : { base: null, items: [] };
+    mirrorMealToPartner(S.who, S.day, meal, hadPartnerBefore);
     saveLocal();
   }
   else if (a === "freeAdd") {
@@ -4077,6 +4103,8 @@ document.addEventListener("click", async e => {
     const op = d[meal] && byId(pl.meals[meal], d[meal]);
     d.composition = d.composition || {};
     const config = d.composition[meal]?.items ? d.composition[meal] : migrateFreeConfig(d, meal, op, S.who, pl);
+    delete d[meal];
+    config.base = null;
     const group = b.dataset.group;
     const catalog = FREE_CATALOG_LABELS[group] || {};
     const food = Object.keys(catalog)[0];
@@ -4139,6 +4167,8 @@ document.addEventListener("click", async e => {
       const item = config.items[itemIndex];
       if (!item) return;
       config.items.splice(itemIndex, 1);
+      delete d[meal];
+      config.base = null;
       mirrorMealToPartner(S.who, S.day, meal, hadPartnerBefore);
       saveLocal();
     }
@@ -4152,6 +4182,8 @@ document.addEventListener("click", async e => {
     const item = config.items[Number(b.dataset.index)];
     if (!item || b.dataset.group !== item.group) return;
     const step = Number(b.dataset.step) || 0;
+    delete d[meal];
+    config.base = null;
     if (item.group === "secondo") {
       if (isSecondDairyFood(item.food)) {
         const current = Number(item.qty) || 150;
@@ -4215,6 +4247,18 @@ document.addEventListener("click", async e => {
   }
   else if (a === "resetweekconfirm") {
     S.confirmResetWeek = false;
+    for (let dayIdx = 0; dayIdx < 7; dayIdx++) {
+      const prevDay = S.menu[S.who].d[dayIdx] || {};
+      const hadPartnerBefore = Object.fromEntries(
+        MEALS.map(([m]) => [m, isMealOwned(otherPerson(S.who), dayIdx, m)])
+      );
+      delete S.menu[S.who].d[dayIdx];
+      for (const [m] of MEALS) {
+        if (isMealFilled(prevDay, m)) {
+          mirrorMealToPartner(S.who, dayIdx, m, hadPartnerBefore[m]);
+        }
+      }
+    }
     S.menu[S.who].d = {};
     saveLocal();
   }
@@ -4400,6 +4444,8 @@ document.addEventListener("change", e => {
     if (!config?.items) return;
     const item = config.items[Number(t.dataset.index)];
     if (!item || t.dataset.group !== item.group) return;
+    delete d[meal];
+    config.base = null;
     item.food = t.value;
     const pl = getPlan(w);
     const itemsInGroup = config.items.filter(x => x.group === item.group);
@@ -4441,6 +4487,8 @@ document.addEventListener("change", e => {
     if (!config?.items) return;
     const item = config.items[Number(t.dataset.index)];
     if (!item || t.dataset.group !== item.group) return;
+    delete d[meal];
+    config.base = null;
     const value = Number(t.value) || 0;
     if (t.dataset.field === "portions") {
       item.portions = Math.max(0, value);
