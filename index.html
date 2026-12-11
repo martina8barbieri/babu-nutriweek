@@ -1786,6 +1786,15 @@ const isSharedSlot = (day, meal) => {
   return false;
 };
 const otherPerson = who => (who === "m" ? "p" : "m");
+// Firma del contenuto di un pasto: serve a capire se un pasto specchiato è stato poi cambiato dal proprietario
+const mealSig = (dayObj, meal) => JSON.stringify([dayObj[meal] || null, dayObj.composition?.[meal] || null]);
+// Un pasto è "proprio" se è compilato e NON è una copia specchiata ancora intatta
+const isMealOwned = (who, day, meal) => {
+  const dayObj = dd(who, day);
+  if (!isMealFilled(dayObj, meal)) return false;
+  const sig = dayObj.mirrored?.[meal];
+  return sig === undefined || sig !== mealSig(dayObj, meal);
+};
 const isMealFilled = (dayObj, meal) => !!(
   dayObj && (
     dayObj[meal] ||
@@ -1845,7 +1854,20 @@ function mirrorMealToPartner(srcWho, day, meal, hadPartnerBefore) {
   const dstWho = otherPerson(srcWho);
   const srcDay = dd(srcWho, day);
   const dstDay = dd(dstWho, day);
-  if (!isMealFilled(srcDay, meal)) return;
+  if (!isMealFilled(srcDay, meal)) {
+    // pasto svuotato dalla sorgente: rimuovo la copia solo se è ancora una copia intatta
+    if (dstDay.mirrored?.[meal] !== undefined && dstDay.mirrored[meal] === mealSig(dstDay, meal)) {
+      delete dstDay[meal];
+      if (dstDay.composition) {
+        delete dstDay.composition[meal];
+        if (!Object.keys(dstDay.composition).length) delete dstDay.composition;
+      }
+      delete dstDay.mirrored[meal];
+      if (!Object.keys(dstDay.mirrored).length) delete dstDay.mirrored;
+      dirtyProfiles.add(dstWho);
+    }
+    return;
+  }
   dirtyProfiles.add(dstWho);
 
   const srcOpId = srcDay[meal];
@@ -1875,6 +1897,15 @@ function mirrorMealToPartner(srcWho, day, meal, hadPartnerBefore) {
         dstDay.composition[meal] = adaptCompositionBetweenPlans(baseFree, meal, srcWho, dstWho);
       }
     }
+  }
+
+  // Segno il pasto come copia specchiata: finché resta identico, continua a seguire la sorgente
+  if (isMealFilled(dstDay, meal)) {
+    dstDay.mirrored = dstDay.mirrored || {};
+    dstDay.mirrored[meal] = mealSig(dstDay, meal);
+  } else if (dstDay.mirrored) {
+    delete dstDay.mirrored[meal];
+    if (!Object.keys(dstDay.mirrored).length) delete dstDay.mirrored;
   }
 }
 
@@ -3726,7 +3757,7 @@ document.addEventListener("click", async e => {
   else if (a === "pick") {
     const d = dd(S.who, S.day);
     const meal = b.dataset.m;
-    const hadPartnerBefore = isMealFilled(dd(otherPerson(S.who), S.day), meal);
+    const hadPartnerBefore = isMealOwned(otherPerson(S.who), S.day, meal);
     const pl = getPlan(S.who);
     S.pickerOpen = null;
     S.openMeal = meal;
@@ -3757,7 +3788,7 @@ document.addEventListener("click", async e => {
   else if (a === "freeProposal") {
     const d = dd(S.who, S.day);
     const meal = b.dataset.m;
-    const hadPartnerBefore = isMealFilled(dd(otherPerson(S.who), S.day), meal);
+    const hadPartnerBefore = isMealOwned(otherPerson(S.who), S.day, meal);
     const pl = getPlan(S.who);
     S.pickerOpen = null;
     S.openMeal = meal;
@@ -3816,7 +3847,7 @@ document.addEventListener("click", async e => {
   else if (a === "freeAdd") {
     const d = dd(S.who, S.day);
     const meal = b.dataset.m;
-    const hadPartnerBefore = isMealFilled(dd(otherPerson(S.who), S.day), meal);
+    const hadPartnerBefore = isMealOwned(otherPerson(S.who), S.day, meal);
     const pl = getPlan(S.who);
     const op = d[meal] && byId(pl.meals[meal], d[meal]);
     d.composition = d.composition || {};
@@ -3876,7 +3907,7 @@ document.addEventListener("click", async e => {
   else if (a === "freeRemove") {
     const d = dd(S.who, S.day);
     const meal = b.dataset.m;
-    const hadPartnerBefore = isMealFilled(dd(otherPerson(S.who), S.day), meal);
+    const hadPartnerBefore = isMealOwned(otherPerson(S.who), S.day, meal);
     const config = d.composition?.[meal];
     if (config?.items) {
       const itemIndex = Number(b.dataset.index);
@@ -3890,7 +3921,7 @@ document.addEventListener("click", async e => {
   else if (a === "freeStep") {
     const d = dd(S.who, S.day);
     const meal = b.dataset.m;
-    const hadPartnerBefore = isMealFilled(dd(otherPerson(S.who), S.day), meal);
+    const hadPartnerBefore = isMealOwned(otherPerson(S.who), S.day, meal);
     const config = d.composition?.[meal];
     if (!config?.items) return;
     const item = config.items[Number(b.dataset.index)];
@@ -4079,7 +4110,7 @@ document.addEventListener("change", e => {
   else if (a === "pick") {
     const d = dd(w, S.day);
     const meal = t.dataset.m;
-    const hadPartnerBefore = isMealFilled(dd(otherPerson(S.who), S.day), meal);
+    const hadPartnerBefore = isMealOwned(otherPerson(S.who), S.day, meal);
     const pl = getPlan(w);
     if (!t.value) {
       delete d[meal];
@@ -4107,7 +4138,7 @@ document.addEventListener("change", e => {
   else if (a === "freeProposal") {
     const d = dd(w, S.day);
     const meal = t.dataset.m;
-    const hadPartnerBefore = isMealFilled(dd(otherPerson(S.who), S.day), meal);
+    const hadPartnerBefore = isMealOwned(otherPerson(S.who), S.day, meal);
     const pl = getPlan(w);
     if (!t.value) {
       d.composition = d.composition || {};
@@ -4132,7 +4163,7 @@ document.addEventListener("change", e => {
   else if (a === "freeFood") {
     const d = dd(w, S.day);
     const meal = t.dataset.m;
-    const hadPartnerBefore = isMealFilled(dd(otherPerson(S.who), S.day), meal);
+    const hadPartnerBefore = isMealOwned(otherPerson(S.who), S.day, meal);
     const config = d.composition?.[meal];
     if (!config?.items) return;
     const item = config.items[Number(t.dataset.index)];
@@ -4173,7 +4204,7 @@ document.addEventListener("change", e => {
   else if (a === "freeQty") {
     const d = dd(w, S.day);
     const meal = t.dataset.m;
-    const hadPartnerBefore = isMealFilled(dd(otherPerson(S.who), S.day), meal);
+    const hadPartnerBefore = isMealOwned(otherPerson(S.who), S.day, meal);
     const config = d.composition?.[meal];
     if (!config?.items) return;
     const item = config.items[Number(t.dataset.index)];
