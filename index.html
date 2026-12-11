@@ -1247,6 +1247,73 @@ const YV = q => A("Yogurt vegetale bianco", q);
 const CRK = q => A("Crackers o taralli", q);
 const o = (id, k, ...i) => ({ id, k, i });
 
+// Pranzi e cene: tutte le combinazioni carboidrato x secondo, uguali per Martina e Francesco (ognuno con le proprie grammature)
+const MAIN_CARB_QTY = {
+  m: { pra: { ce: 80, pa: 100, pt: 300 }, cen: { ce: 80, pa: 100, pt: 300 } },
+  p: { pra: { ce: 100, pa: 130, pt: 400 }, cen: { ce: 80, pa: 100, pt: 300 } }
+};
+const MAIN_CARB_ITEM = { ce: CE, pa: PA, pt: PT };
+const MAIN_PROTEINS = [
+  ["legumi", A("Legumi cotti", 135)],
+  ["tofu", TO],
+  ["uova", UO],
+  ["burger", BU],
+  ["fresco", FF],
+  ["stag", FS],
+  ["seitan", SE],
+  ["ultra", UP],
+  ["pesce", A("Pesce fresco o surgelato", 140)],
+  ["carneb", A("Carne bianca", 105)],
+  ["carner", A("Carne rossa", 105)]
+];
+const mainMealId = (meal, carb, prot) => `${meal === "pra" ? "p" : "d"}-${carb}-${prot}`;
+function buildMainMeals(who, meal) {
+  const out = [];
+  for (const [prot, item] of MAIN_PROTEINS) {
+    // il piano di Martina non prevede carne
+    if (who === "m" && (prot === "carneb" || prot === "carner")) continue;
+    for (const carb of ["ce", "pa", "pt"]) {
+      out.push(o(mainMealId(meal, carb, prot), prot, MAIN_CARB_ITEM[carb](MAIN_CARB_QTY[who][meal][carb]), item));
+    }
+  }
+  out.push(o("pf", "pf", A("Pasto libero", 1, "pasto")));
+  return out;
+}
+
+// Vecchi id (pre-allineamento) -> nuovi id, per non perdere i pasti già salvati
+const MEAL_ID_MIGRATION = (() => {
+  const mk = (meal, table) => Object.fromEntries(Object.entries(table).map(([oldId, [carb, prot]]) => [oldId, mainMealId(meal, carb, prot)]));
+  return {
+    m: {
+      pra: mk("pra", { p1: ["ce","legumi"], p2: ["pa","tofu"], p3: ["pa","uova"], p4: ["pt","burger"], p5: ["ce","fresco"], p6: ["ce","stag"], p7: ["pt","seitan"], p8: ["ce","ultra"], p11: ["ce","legumi"], p12: ["pt","pesce"], pe: ["ce","pesce"] }),
+      cen: mk("cen", { d1: ["ce","legumi"], d2: ["pt","tofu"], d3: ["ce","uova"], d4: ["pa","fresco"], d5: ["ce","burger"], d6: ["ce","stag"], d7: ["pa","seitan"], d8: ["pa","ultra"], d11: ["ce","legumi"], d12: ["pt","pesce"], pe: ["ce","pesce"] })
+    },
+    p: {
+      pra: mk("pra", { p1: ["ce","legumi"], p2: ["pa","tofu"], p3: ["pa","uova"], p4: ["pt","burger"], p5: ["ce","fresco"], p6: ["ce","stag"], p7: ["pt","carneb"], p8: ["pt","carner"], p9: ["pa","ultra"], p11: ["ce","legumi"], p12: ["pt","pesce"], pe: ["pt","pesce"] }),
+      cen: mk("cen", { d1: ["ce","legumi"], d2: ["pt","tofu"], d3: ["ce","uova"], d4: ["ce","burger"], d5: ["pa","fresco"], d6: ["ce","stag"], d7: ["pt","carneb"], d8: ["pt","carner"], d9: ["ce","ultra"], d11: ["ce","legumi"], d12: ["pt","pesce"], pe: ["pt","pesce"] })
+    }
+  };
+})();
+
+function migrateMealIds(menu) {
+  if (!menu) return;
+  for (const who of ["m", "p"]) {
+    const days = menu[who]?.d;
+    if (!days) continue;
+    for (const day of Object.values(days)) {
+      if (!day) continue;
+      for (const meal of ["pra", "cen"]) {
+        const map = MEAL_ID_MIGRATION[who][meal];
+        let changed = false;
+        if (day[meal] && map[day[meal]]) { day[meal] = map[day[meal]]; changed = true; }
+        const comp = day.composition?.[meal];
+        if (comp?.base && map[comp.base]) { comp.base = map[comp.base]; changed = true; }
+        if (changed && day.mirrored) delete day.mirrored[meal];
+      }
+    }
+  }
+}
+
 // Piano Martina
 const MP = {
   oil: 15,
@@ -1276,34 +1343,8 @@ const MP = {
       o("s9", "altro", A("Barretta", 40)),
       o("s10", "altro", A("Cereali", 20), A("Secondo a scelta", 0.5, "porz."))
     ],
-    pra: [
-      o("p1", "legumi", CE(60), PA(22), LE(50)),
-      o("p2", "tofu", PA(100), TO),
-      o("p3", "uova", PA(100), UO),
-      o("p4", "burger", PT(200), PA(45), BU),
-      o("p5", "fresco", CE(80), FF),
-      o("p6", "stag", CE(80), FS),
-      o("p7", "seitan", PT(200), PA(45), SE),
-      o("p8", "ultra", CE(80), UP),
-      o("p11", "legumi", CE(80), A("Legumi cotti", 135)),
-      o("p12", "pesce", PT(300), A("Pesce fresco o surgelato", 140)),
-      o("pe", "pesce", CE(80), A("Pesce fresco o surgelato", 142)),
-      o("pf", "pf", A("Pasto libero", 1, "pasto"))
-    ],
-    cen: [
-      o("d1", "legumi", CE(80), LE(50)),
-      o("d2", "tofu", PT(300), TO),
-      o("d3", "uova", CE(60), PA(22), UO),
-      o("d4", "fresco", PA(100), A("Formaggio fresco", 100)),
-      o("d5", "burger", CE(80), BU),
-      o("d6", "stag", CE(80), FS),
-      o("d7", "seitan", PA(100), SE),
-      o("d8", "ultra", PA(100), UP),
-      o("d11", "legumi", CE(80), A("Legumi cotti", 135)),
-      o("d12", "pesce", PT(300), A("Pesce fresco o surgelato", 140)),
-      o("pe", "pesce", CE(80), A("Pesce fresco o surgelato", 142)),
-      o("pf", "pf", A("Pasto libero", 1, "pasto"))
-    ]
+    pra: buildMainMeals("m", "pra"),
+    cen: buildMainMeals("m", "cen")
   },
   cf: [
     o("x1", "altro", FRU, CE(60), A("Frutta secca", 10), SEC),
@@ -1349,36 +1390,8 @@ const FP = {
       o("s9", "altro", A("Cereali", 20)),
       o("s10", "altro", A("Secondo a scelta", 0.5, "porz."))
     ],
-    pra: [
-      o("p1", "legumi", CE(50), PA(65), LE(50)),
-      o("p2", "tofu", PA(130), TO),
-      o("p3", "uova", PA(130), UO),
-      o("p4", "burger", PT(200), PA(65), BU),
-      o("p5", "fresco", CE(100), A("Formaggio fresco", 100)),
-      o("p6", "stag", CE(100), FS),
-      o("p7", "carneb", PT(400), PA(22), CB),
-      o("p8", "carner", PT(400), PA(22), CR),
-      o("p9", "ultra", PA(130), UP),
-      o("p11", "legumi", CE(100), A("Legumi cotti", 135)),
-      o("p12", "pesce", PT(400), A("Pesce fresco o surgelato", 140)),
-      o("pe", "pesce", PT(200), PA(65), PE),
-      o("pf", "pf", A("Pasto libero", 1, "pasto"))
-    ],
-    cen: [
-      o("d1", "legumi", CE(80), LE(50)),
-      o("d2", "tofu", PT(300), TO),
-      o("d3", "uova", CE(100), UO),
-      o("d4", "burger", CE(80), BU),
-      o("d5", "fresco", PA(100), A("Formaggio fresco", 100)),
-      o("d6", "stag", CE(80), FS),
-      o("d7", "carneb", PT(300), CB),
-      o("d8", "carner", PT(200), PA(22), CR),
-      o("d9", "ultra", CE(80), UP),
-      o("d11", "legumi", CE(80), A("Legumi cotti", 135)),
-      o("d12", "pesce", PT(300), A("Pesce fresco o surgelato", 140)),
-      o("pe", "pesce", PT(300), PE),
-      o("pf", "pf", A("Pasto libero", 1, "pasto"))
-    ]
+    pra: buildMainMeals("p", "pra"),
+    cen: buildMainMeals("p", "cen")
   },
   cf: [
     o("x1", "altro", FRU, CE(90), A("Frutta secca", 15), A("Secondo a scelta", 1.5, "porz.")),
@@ -1521,6 +1534,8 @@ function loadLocal() {
       S.menu = data.menu;
       S.weeks[wk] = cloneMenu();
     }
+    Object.values(S.weeks).forEach(migrateMealIds);
+    migrateMealIds(S.menu);
   } catch (e) {
     console.warn("Errore lettura dati locali", e);
   }
@@ -1581,6 +1596,8 @@ function applySharedState(data) {
   } else if (data.menu) {
     S.menu = data.menu;
   }
+  Object.values(S.weeks || {}).forEach(migrateMealIds);
+  migrateMealIds(S.menu);
 
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(getSharedState()));
@@ -2420,6 +2437,11 @@ function renderMealPicker(pickerId, action, field, placeholder, options) {
   </div>`;
 }
 
+// Chiave di ordinamento: solo i nomi degli alimenti (senza grammature), così Martina e Francesco hanno lo stesso ordine
+const mealNameKey = label => String(label).replace(/ \d+(?:[.,]\d+)? (?:g|ml|pz|fette|porz\.|pasto)(?=$| \+)/g, "");
+const compareMealOptions = (a, b) => (a.isFree ? 1 : 0) - (b.isFree ? 1 : 0)
+  || String(a.sortKey ?? a.label).localeCompare(String(b.sortKey ?? b.label), "it", { sensitivity: "base" });
+
 function sel(list, cur, pl, cnt, field, d = null, who = S.who) {
   const saved = savedComposedMeals(who, field, pl);
   const currentComposedLabel = d?.composition?.[field]?.items?.length
@@ -2430,7 +2452,8 @@ function sel(list, cur, pl, cnt, field, d = null, who = S.who) {
       const mx = pl.kmax[op.k];
       return {
         value: op.id,
-        sortKey: lab(op),
+        sortKey: mealNameKey(lab(op)),
+        isFree: op.k === "pf",
         label: `${lab(op)}${mx ? " · max " + mx + "/sett." : ""}`,
         composed: false,
         selected: op.id === cur && (!currentComposedLabel || currentComposedLabel === optionComposedLabel(op, field, who))
@@ -2438,12 +2461,12 @@ function sel(list, cur, pl, cnt, field, d = null, who = S.who) {
     }),
     ...saved.map((item, idx) => ({
       value: `saved:${idx}`,
-      sortKey: item.label,
+      sortKey: mealNameKey(item.label),
       label: item.label,
       composed: true,
       selected: currentComposedLabel === item.label
     }))
-  ].sort((a, b) => a.sortKey.localeCompare(b.sortKey, "it", { sensitivity: "base" }));
+  ].sort(compareMealOptions);
 
   return renderMealPicker(`pick-${who}-${S.day}-${field}`, "pick", field, "— scegli —", allOptions);
 }
@@ -2723,16 +2746,19 @@ function mealComposer(meal, op, d, who, pl) {
             ...pl.meals[meal].map(option => ({
               value: option.id,
               label: lab(option),
+              sortKey: mealNameKey(lab(option)),
+              isFree: option.k === "pf",
               composed: false,
               selected: config.base === option.id && (!config.items || [lab(option), optionComposedLabel(option, meal, who)].includes(formatMealItemsText(composedMealItems(null, meal, d, pl))))
             })),
             ...savedComposedMeals(who, meal, pl).map((item, idx) => ({
               value: `saved:${idx}`,
               label: item.label,
+              sortKey: mealNameKey(item.label),
               composed: true,
               selected: formatMealItemsText(composedMealItems(null, meal, d, pl)) === item.label
             }))
-          ].sort((a, b) => a.label.localeCompare(b.label, "it", { sensitivity: "base" }))
+          ].sort(compareMealOptions)
         )}
       </div>
       <button type="button" class="btn" data-a="freeZero" data-m="${meal}">Componi da zero</button>
@@ -3321,8 +3347,15 @@ function menuView() {
     </div>
   </details>`;
 
-  const resetWeek = `<div class="reset-week" style="text-align:center;margin-top:16px">
-    <button type="button" class="btn danger" data-a="resetweek">🗑️ Svuota settimana (${w === "m" ? "Martina" : "Francesco"})</button>
+  const resetName = w === "m" ? "Martina" : "Francesco";
+  const resetWeek = `<div class="reset-week" style="text-align:center;margin-top:88px;padding:28px 12px 56px;border-top:1px solid var(--design-line)">
+    ${S.confirmResetWeek
+      ? `<p style="margin:0 0 14px;font-weight:600">Svuotare tutti i pasti della settimana di ${resetName}?<br><small style="font-weight:400">L'operazione non si può annullare.</small></p>
+         <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap">
+           <button type="button" class="btn" data-a="resetweekcancel">Annulla</button>
+           <button type="button" class="btn danger" data-a="resetweekconfirm">Sì, svuota la settimana</button>
+         </div>`
+      : `<button type="button" class="btn danger" data-a="resetweek">🗑️ Svuota settimana (${resetName})</button>`}
   </div>`;
 
   return `${h}${frequency}<div class="menu-content-grid">
@@ -3759,6 +3792,7 @@ document.addEventListener("click", async e => {
   }
   if (!S.authenticated) return;
 
+  if (a !== "resetweek" && a !== "resetweekconfirm") S.confirmResetWeek = false;
   if (a === "tab") { S.tab = v; S.openMeal = null; S.pickerOpen = null; }
   else if (a === "who") { S.who = v; S.openMeal = null; S.pickerOpen = null; saveLocal({ syncRemote: false }); }
   else if (a === "weekprev") { changeWeek(-1); }
@@ -4003,10 +4037,15 @@ document.addEventListener("click", async e => {
     saveLocal();
   }
   else if (a === "resetweek") {
-    if (confirm("Vuoi azzerare tutti i pasti della settimana per " + (S.who === "m" ? "Martina" : "Francesco") + "?")) {
-      S.menu[S.who].d = {};
-      saveLocal();
-    }
+    S.confirmResetWeek = true;
+  }
+  else if (a === "resetweekcancel") {
+    S.confirmResetWeek = false;
+  }
+  else if (a === "resetweekconfirm") {
+    S.confirmResetWeek = false;
+    S.menu[S.who].d = {};
+    saveLocal();
   }
   else if (a === "kmp" || a === "kmm") {
     const d = dd(S.who, S.day);
@@ -4111,6 +4150,8 @@ document.addEventListener("change", e => {
         if (parsed.shop) Object.assign(S.shop, parsed.shop);
         if (parsed.weeks) S.weeks = parsed.weeks;
         if (Number.isInteger(parsed.weekOffset)) S.weekOffset = parsed.weekOffset;
+        Object.values(S.weeks || {}).forEach(migrateMealIds);
+        migrateMealIds(S.menu);
         dirtyProfiles.add("m");
         dirtyProfiles.add("p");
         saveLocal();
