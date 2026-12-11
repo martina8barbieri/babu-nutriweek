@@ -765,37 +765,56 @@
     .meal-shop-toggle {
       display: inline-flex;
       align-items: center;
-      gap: 5px;
+      gap: 7px;
       flex: none;
-      padding: 4px 8px;
-      border: 1px solid var(--design-line, var(--line));
-      border-radius: 999px;
-      background: var(--design-bg, var(--bg));
-      color: var(--design-muted, var(--mut));
-      font-size: .68rem;
+      padding: 5px 9px;
+      border: 1px solid var(--design-line);
+      border-radius: 10px;
+      background: #f3f4ed;
+      color: var(--design-muted);
+      font-size: .72rem;
       font-weight: 600;
       line-height: 1.1;
       white-space: nowrap;
       cursor: pointer;
       transition: background .15s ease, border-color .15s ease, color .15s ease;
     }
-    .meal-shop-toggle:hover { border-color: var(--acc); }
+    .meal-shop-toggle:hover {
+      border-color: #cbd5c0;
+      color: var(--design-ink);
+    }
     .meal-shop-toggle.is-excluded {
-      border-color: #d7c7a3;
-      background: var(--t3);
-      color: var(--design-ink, var(--fg));
+      border-color: #c5d696;
+      background: #f5f9e6;
+      color: var(--design-ink);
     }
-    .meal-shop-toggle-pill {
-      padding: 1px 5px;
+    .meal-shop-switch {
+      position: relative;
+      display: inline-block;
+      width: 28px;
+      height: 16px;
       border-radius: 999px;
-      background: rgba(0, 0, 0, .06);
-      font-weight: 700;
-      text-transform: uppercase;
-      font-size: .62rem;
+      background: #d5ded0;
+      transition: background .18s ease;
+      flex: none;
     }
-    .meal-shop-toggle.is-excluded .meal-shop-toggle-pill {
-      background: var(--acc);
-      color: var(--onacc);
+    .meal-shop-switch::after {
+      content: "";
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: var(--design-card);
+      box-shadow: 0 1px 2px rgba(23, 71, 59, .22);
+      transition: transform .18s ease;
+    }
+    .meal-shop-toggle.is-excluded .meal-shop-switch {
+      background: var(--design-green);
+    }
+    .meal-shop-toggle.is-excluded .meal-shop-switch::after {
+      transform: translateX(12px);
     }
     .meal-content { display: grid; gap: 8px; padding-top: 12px; }
     .meal-content select { width: 100%; }
@@ -1029,7 +1048,10 @@
       .mobile-day-heading .clear-day { padding: 7px 8px; font-size: .66rem; white-space: nowrap; }
       .meal-card { order: 0; width: 100%; margin: 0 0 7px !important; padding: 10px 11px !important; border-radius: 15px !important; box-shadow: none !important; }
       .meal-summary { gap: 9px; }
-      .meal-shop-toggle { padding: 3px 7px; font-size: .62rem; }
+      .meal-shop-toggle { padding: 4px 7px; gap: 5px; font-size: .64rem; border-radius: 8px; }
+      .meal-shop-switch { width: 24px; height: 14px; }
+      .meal-shop-switch::after { width: 10px; height: 10px; }
+      .meal-shop-toggle.is-excluded .meal-shop-switch::after { transform: translateX(10px); }
       .meal-card .ic { width: 28px; height: 28px; flex: none; }
       .meal-card .ic svg { width: 15px; height: 15px; }
       .meal-copy small { font-size: .65rem; }
@@ -3088,9 +3110,9 @@ function menuView() {
       <summary class="meal-summary">
         <span class="ic">${IC[m]}</span>
         <span class="meal-copy"><small>${nm}</small><b>${esc(description)}</b>${mealGuidance ? `<small class="meal-guidance">${mealGuidance}</small>` : ""}</span>
-        <button type="button" class="meal-shop-toggle ${isExcludedFromShop ? "is-excluded" : ""}" data-a="toggleMealShop" data-m="${m}" aria-pressed="${isExcludedFromShop ? "true" : "false"}" title="Escludi dalla lista spesa">
+        <button type="button" class="meal-shop-toggle ${isExcludedFromShop ? "is-excluded" : ""}" data-a="toggleMealShop" data-m="${m}" role="switch" aria-checked="${isExcludedFromShop ? "true" : "false"}" title="Escludi dalla lista spesa">
           <span>Escludi spesa</span>
-          <span class="meal-shop-toggle-pill">${isExcludedFromShop ? "Sì" : "No"}</span>
+          <span class="meal-shop-switch" aria-hidden="true"></span>
         </button>
         <span class="meal-chevron" aria-hidden="true">⌄</span>
       </summary>
