@@ -924,6 +924,58 @@
     .snack-row { display: flex; align-items: center; gap: 8px; min-height: 28px; color: var(--design-ink); font-size: .82rem; }
     .snack-row span { flex: 1; }
     .snack-row b { color: var(--design-muted); font-size: .78rem; }
+    .day-recap {
+      margin: 22px 0 12px;
+      padding: 16px 18px;
+      border: 1px solid var(--design-line);
+      border-radius: 17px;
+      background: var(--design-card);
+      box-shadow: var(--design-shadow);
+    }
+    .day-recap-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+    .day-recap-head h3 {
+      margin: 0;
+      font-size: 1rem;
+      color: var(--design-ink);
+    }
+    .day-recap-head small {
+      color: var(--design-muted);
+      font-size: .75rem;
+    }
+    .day-recap-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+    }
+    .day-recap-list li {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 8px 0;
+      border-bottom: 1px dashed var(--design-line);
+      font-size: .88rem;
+    }
+    .day-recap-list li:last-child {
+      border-bottom: 0;
+      padding-bottom: 2px;
+    }
+    .day-recap-name {
+      color: var(--design-ink);
+      font-weight: 500;
+    }
+    .day-recap-qty {
+      flex: none;
+      color: var(--design-green);
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
     .reset-week { text-align: left !important; }
     .meal-column > div[style*="text-align:center"] { margin-top: 10px !important; }
     .shop-view { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(280px, .9fr); align-items: start; gap: 16px; }
@@ -1091,6 +1143,7 @@
       .training-column .act.training .cereal-stepper .btn { border-color: var(--design-line); background: #f4f4ed; color: var(--design-ink); box-shadow: none; }
       .training-column .act.training .training-extra .quick-choice input[type="checkbox"] { accent-color: var(--design-green) !important; }
       .snack-row { font-size: .78rem; }
+      .day-recap { order: 4; width: 100%; margin: 12px 0 12px !important; padding: 14px 15px !important; border-radius: 15px !important; box-shadow: none !important; }
       .reset-week { order: 5; width: 100%; margin: 0 0 12px !important; }
       .reset-week .btn { padding: 7px 10px; background: transparent; color: #a44c43; box-shadow: none; font-size: .72rem; }
       .nav { gap: 8px; padding: 8px 19px calc(8px + env(safe-area-inset-bottom, 0px)); border-top: 1px solid var(--design-line); background: var(--design-card); }
@@ -1228,7 +1281,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 const A = (n, q, u = "g") => [n, q, u];
-const CE = q => A("Cereali (pasta, riso, farro…)", q);
+const CE = q => A("Cereali (pasta, riso, farro...)", q);
 const PA = q => A("Pane", q);
 const PT = q => A("Patate", q);
 const LE = q => A("Legumi secchi", q);
@@ -1243,7 +1296,7 @@ const FRU = A("Frutta fresca di stagione", 175);
 const SEC = A("Secondo a scelta", 1, "porz.");
 const LAT = A("Latte vaccino", 250, "ml");
 const CFS = q => A("Crema di frutta secca", q);
-const YV = q => A("Yogurt vegetale bianco", q);
+const YV = q => A("Yogurt vaccino o vegetale", q);
 const CRK = q => A("Crackers o taralli", q);
 const o = (id, k, ...i) => ({ id, k, i });
 
@@ -1254,7 +1307,7 @@ const MAIN_CARB_QTY = {
 };
 const MAIN_CARB_ITEM = { ce: CE, pa: PA, pt: PT };
 const MAIN_PROTEINS = [
-  ["legumi", A("Legumi cotti", 135)],
+  ["legumi", A("Legumi pronti", 135)],
   ["tofu", TO],
   ["uova", UO],
   ["burger", BU],
@@ -1325,7 +1378,7 @@ const MP = {
       o("c2", "altro", FRU, A("Latte vaccino", 125, "ml"), A("Dolce", 60)),
       o("c3", "altro", FRU, A("Latte vaccino", 125, "ml"), PA(45), CFS(15), A("Marmellata o miele", 20)),
       o("c4", "altro", FRU, A("Latte vaccino", 125, "ml"), PA(45), CFS(20)),
-      o("c5", "altro", FRU, A("Yogurt bianco", 125), A("Cereali da colazione", 50), A("Frutta secca", 15)),
+      o("c5", "altro", FRU, A("Yogurt vaccino o vegetale", 125), A("Cereali da colazione", 50), A("Frutta secca", 15)),
       o("c6", "altro", FRU, PA(45), SEC, A("Olio o frutta secca", 10)),
       o("c7", "altro", FRU, PA(45), UO, CFS(10), A("Latte vaccino", 125, "ml"), A("Marmellata o miele", 20)),
       o("c10", "altro", FRU, PA(45), FF, A("Frutta secca", 20), A("Latte vaccino", 125, "ml"), A("Marmellata o miele", 20)),
@@ -1335,24 +1388,24 @@ const MP = {
       o("s1", "altro", FRU),
       o("s2", "altro", FRU, A("Semi o frutta secca", 10)),
       o("s3", "altro", YV(250), FRU),
-      o("s4", "altro", YV(125), A("Cereali", 20)),
-      o("s5", "altro", A("Legumi cotti (lupini, edamame)", 50), CRK(17)),
+      o("s4", "altro", YV(125), A("Cereali (pasta, riso, farro...)", 20)),
+      o("s5", "altro", A("Legumi cotti (lupini, edamame...)", 50), CRK(17)),
       o("s6", "altro", A("Legumi tostati", 15)),
       o("s7", "altro", CRK(17), A("Olive denocciolate", 30)),
       o("s8", "altro", CRK(35)),
       o("s9", "altro", A("Barretta", 40)),
-      o("s10", "altro", A("Cereali", 20), A("Secondo a scelta", 0.5, "porz."))
+      o("s10", "altro", A("Cereali (pasta, riso, farro...)", 20), A("Secondo a scelta", 0.5, "porz."))
     ],
     pra: buildMainMeals("m", "pra"),
     cen: buildMainMeals("m", "cen")
   },
   cf: [
     o("x1", "altro", FRU, CE(60), A("Frutta secca", 10), SEC),
-    o("x2", "altro", FRU, CE(60), A("Frutta secca", 10), A("Yogurt bianco", 250)),
+    o("x2", "altro", FRU, CE(60), A("Frutta secca", 10), A("Yogurt vaccino o vegetale", 250)),
     o("x3", "altro", FRU, CE(60), A("Frutta secca", 10), A("Yogurt greco", 170)),
     o("x4", "altro", FRU, CE(60), A("Frutta secca", 10), A("Proteine in polvere", 30, "g"))
   ],
-  run: [FRU, A("Cereali", 20), A("Frutta secca", 10), A("Secondo a scelta", 0.5, "porz.")]
+  run: [FRU, A("Cereali (pasta, riso, farro...)", 20), A("Frutta secca", 10), A("Secondo a scelta", 0.5, "porz.")]
 };
 
 // Piano Francesco
@@ -1380,15 +1433,15 @@ const FP = {
     ],
     spu: [
       o("s1", "altro", FRU),
-      o("s2", "altro", A("Semi o frutta secca", 10)),
+      o("s2", "altro", FRU, A("Semi o frutta secca", 10)),
       o("s3", "altro", YV(125), FRU2),
       o("s4", "altro", YV(125), CC),
-      o("s5", "altro", A("Legumi cotti (lupini, edamame)", 75)),
+      o("s5", "altro", A("Legumi cotti (lupini, edamame...)", 75)),
       o("s6", "altro", A("Legumi tostati", 22)),
       o("s7", "altro", CRK(17)),
-      o("s8", "altro", A("Barretta", 25)),
-      o("s9", "altro", A("Cereali", 20)),
-      o("s10", "altro", A("Secondo a scelta", 0.5, "porz."))
+      o("s8", "altro", CRK(35)),
+      o("s9", "altro", A("Barretta", 25)),
+      o("s10", "altro", A("Cereali (pasta, riso, farro...)", 20), A("Secondo a scelta", 0.5, "porz."))
     ],
     pra: buildMainMeals("p", "pra"),
     cen: buildMainMeals("p", "cen")
@@ -1396,10 +1449,10 @@ const FP = {
   cf: [
     o("x1", "altro", FRU, CE(90), A("Frutta secca", 15), A("Secondo a scelta", 1.5, "porz.")),
     o("x2", "altro", FRU, CE(90), A("Frutta secca", 15), A("Proteine in polvere", 45, "g")),
-    o("x3", "altro", FRU, CE(90), A("Frutta secca", 15), A("Yogurt bianco", 375)),
+    o("x3", "altro", FRU, CE(90), A("Frutta secca", 15), A("Yogurt vaccino o vegetale", 375)),
     o("x4", "altro", FRU, CE(90), A("Frutta secca", 15), A("Yogurt greco", 255))
   ],
-  run: [FRU, A("Cereali", 20), A("Frutta secca", 10), A("Secondo a scelta", 0.5, "porz.")]
+  run: [FRU, A("Cereali (pasta, riso, farro...)", 20), A("Frutta secca", 10), A("Secondo a scelta", 0.5, "porz.")]
 };
 
 MP.meals.mer = MP.meals.spu;
@@ -1948,13 +2001,13 @@ const COMPOSE_CARBS = [
 ];
 const COMPOSE_PROTEINS = [
   ["legumi-secchi", "Legumi secchi", "Legumi secchi", 45, "g", "legumi"],
-  ["legumi-cotti", "Legumi cotti", "Legumi cotti", 135, "g", "legumi"],
+  ["legumi-cotti", "Legumi pronti", "Legumi pronti", 135, "g", "legumi"],
   ["pasta-legumi", "Pasta o farina di legumi", "Pasta di legumi", 45, "g", "legumi"],
-  ["soia", "Soia disidratata", "Soia disidratata", 35, "g", "tofu"],
+  ["soia", "Tofu, tempeh o soia disidratata", "Tofu, tempeh o soia disidratata", 35, "g", "tofu"],
   ["seitan", "Seitan", "Seitan", 112.5, "g", "seitan"],
-  ["tofu", "Tofu", "Tofu", 95, "g", "tofu"],
-  ["tempeh", "Tempeh", "Tempeh", 95, "g", "tofu"],
-  ["burger", "Burger vegetale", "Burger vegetale", 100, "g", "burger"],
+  ["tofu", "Tofu, tempeh o soia disidratata", "Tofu, tempeh o soia disidratata", 95, "g", "tofu"],
+  ["tempeh", "Tofu, tempeh o soia disidratata", "Tofu, tempeh o soia disidratata", 95, "g", "tofu"],
+  ["burger", "Burger o polpette vegetali", "Burger o polpette vegetali", 100, "g", "burger"],
   ["uova", "Uova", "Uova", 2, "pz", "uova"],
   ["albume", "Albume", "Albume", 275, "g", "uova"],
   ["fresco", "Formaggio fresco", "Formaggio fresco", 100, "g", "fresco"],
@@ -1997,12 +2050,12 @@ const COMPOSE_FRUITS = [
   ["frutti-rossi", "Frutti rossi"]
 ];
 const FREE_CEREAL_EQUIVALENTS = {
-  cereali: { label: "Cereali/pasta/riso/orzo/farro/cous cous", factor: 1, unit: "g" },
+  cereali: { label: "Cereali (pasta, riso, farro...)", factor: 1, unit: "g" },
   "fiocchi-avena": { label: "Fiocchi d'avena", factor: 1, unit: "g" },
   farina: { label: "Farina", factor: 1, unit: "g" },
   pane: { label: "Pane", factor: 1 / 0.77, unit: "g" },
   patate: { label: "Patate", factor: 4, unit: "g" },
-  crackers: { label: "Crackers", factor: 1 / 1.14, unit: "g" },
+  crackers: { label: "Crackers o taralli", factor: 1 / 1.14, unit: "g" },
   wasa: { label: "Wasa", factor: 1 / 12.5, unit: "fette" },
   gallette: { label: "Gallette di riso", factor: 0.1, unit: "pz" },
   castagne: { label: "Castagne", factor: 2, unit: "g" },
@@ -2011,16 +2064,16 @@ const FREE_CEREAL_EQUIVALENTS = {
   "cereali-colazione": { label: "Cereali da colazione", factor: 1, unit: "g" }
 };
 const FREE_SECOND_EQUIVALENTS = {
-  latte: { label: "Latte vaccino o vegetale", qty: 150, key: "latte-yogurt", unit: "ml" },
+  latte: { label: "Latte vaccino", qty: 150, key: "latte-yogurt", unit: "ml" },
   yogurt: { label: "Yogurt vaccino o vegetale", qty: 150, key: "latte-yogurt", unit: "g" },
   "legumi-secchi": { label: "Legumi secchi", qty: 45, key: "legumi", unit: "g" },
-  "legumi-cotti": { label: "Legumi cotti", qty: 135, key: "legumi", unit: "g" },
+  "legumi-cotti": { label: "Legumi pronti", qty: 135, key: "legumi", unit: "g" },
   "pasta-legumi": { label: "Pasta di legumi", qty: 45, key: "legumi", unit: "g" },
-  soia: { label: "Soia disidratata", qty: 35, key: "tofu", unit: "g" },
-  tofu: { label: "Tofu", qty: 95, key: "tofu", unit: "g" },
-  tempeh: { label: "Tempeh", qty: 95, key: "tofu", unit: "g" },
+  soia: { label: "Tofu, tempeh o soia disidratata", qty: 35, key: "tofu", unit: "g" },
+  tofu: { label: "Tofu, tempeh o soia disidratata", qty: 95, key: "tofu", unit: "g" },
+  tempeh: { label: "Tofu, tempeh o soia disidratata", qty: 95, key: "tofu", unit: "g" },
   seitan: { label: "Seitan", qty: 95, key: "seitan", unit: "g" },
-  burger: { label: "Burger vegetali", qty: 100, key: "burger", unit: "g" },
+  burger: { label: "Burger o polpette vegetali", qty: 100, key: "burger", unit: "g" },
   uova: { label: "Uova", qty: 2, key: "uova", unit: "pz" },
   albume: { label: "Albume", qty: 275, key: "uova", unit: "g" },
   fresco: { label: "Formaggio fresco", qty: 110, key: "fresco", unit: "g" },
@@ -2040,14 +2093,14 @@ const FREE_FAT_EQUIVALENTS = {
 };
 const FREE_DAIRY_EQUIVALENTS = {
   "latte-vaccino": { label: "Latte vaccino", unit: "ml" },
-  "yogurt-vaccino": { label: "Yogurt bianco", unit: "g" },
+  "yogurt-vaccino": { label: "Yogurt vaccino o vegetale", unit: "g" },
   "latte-vegetale": { label: "Latte vegetale", unit: "ml" },
-  "yogurt-vegetale": { label: "Yogurt vegetale bianco", unit: "g" }
+  "yogurt-vegetale": { label: "Yogurt vaccino o vegetale", unit: "g" }
 };
 const COMPOSE_PROTEIN_KEYS = Object.fromEntries(COMPOSE_PROTEINS.map(([id,,,,, key]) => [id, key]));
 const isSecondDairyFood = food => food === "latte" || food === "yogurt";
 const isStarchItem = ([name]) => /^(Cereali \(pasta|Cereali$|Cereali da colazione$|Fiocchi d'avena$|Pane$|Patate$|Crackers\b|Biscotti$|Dolce$|Barretta$)/i.test(name);
-const isProteinItem = ([name]) => /^(Legumi secchi|Legumi cotti|Tofu|Tempeh|Uova|Burger|Formaggio fresco|Formaggio stagionato|Seitan|Prodotto ultra-processato|Pesce fresco|Carne bianca|Carne rossa)/i.test(name);
+const isProteinItem = ([name]) => /^(Legumi secchi|Legumi cotti|Legumi pronti|Tofu|Tempeh|Soia disidratata|Uova|Burger|Formaggio fresco|Formaggio stagionato|Seitan|Prodotto ultra-processato|Pesce fresco|Carne bianca|Carne rossa)/i.test(name);
 const isFatItem = ([name]) => /^(Frutta secca|Semi|Olio extravergine|Olio o frutta secca|Crema di frutta secca)/i.test(name);
 const isDairyItem = ([name]) => /^(Latte vaccino|Latte o bevanda vegetale|Latte vegetale|Yogurt bianco|Yogurt greco|Yogurt vegetale)/i.test(name);
 const isFruitItem = ([name]) => /^Frutta fresca/.test(name);
@@ -2115,11 +2168,15 @@ const cerealFoodFromName = name => {
 };
 
 const secondFoodFromName = name => {
+  if (/Legumi secchi/.test(name)) return "legumi-secchi";
+  if (/Legumi cotti|Legumi pronti/.test(name)) return "legumi-cotti";
+  if (/Soia disidratata/.test(name)) return "soia";
+  if (/Tempeh/.test(name)) return "tempeh";
+  if (/Tofu/.test(name)) return "tofu";
+  if (/Burger/.test(name)) return "burger";
   for (const [key, meta] of Object.entries(FREE_SECOND_EQUIVALENTS)) {
     if (name === meta.label || name.startsWith(meta.label)) return key;
   }
-  if (/Legumi secchi/.test(name)) return "legumi-secchi";
-  if (/Legumi cotti/.test(name)) return "legumi-cotti";
   if (/Secondo a scelta/.test(name)) return "tofu";
   return "tofu";
 };
@@ -2984,7 +3041,8 @@ function menuView() {
 
     if (d.cfFruit !== "none") consumed.frutta += 175;
     consumed.cereali += composedCereals + (quick ? 30 : 0);
-    consumed.grassi += w === "m" ? 10 : 15;
+    if (d.cfNuts !== "none") consumed.grassi += w === "m" ? 10 : 15;
+    else if (quick) consumed.grassi += 10;
     const baseSecond = w === "m" ? (quick ? 0.5 : 1) : (quick ? 1 : 1.5);
     const chosenSecond = d.cfSecond ? baseSecond : 0;
     consumed.secondo += (quick ? 0.5 : 0) + chosenSecond;
@@ -3182,7 +3240,8 @@ function menuView() {
       }</small>
       <div class="extra-choice">
         <label>Frutta fresca di stagione</label>
-        <select data-a="pickcf" data-k="cfFruit" ${d.cfFruit ? "" : "required"}>
+        <select data-a="pickcf" data-k="cfFruit">
+          <option value="none" ${d.cfFruit === "none" ? "selected" : ""}>— nessuna —</option>
           <option value="frutta-fresca" ${d.cfFruit !== "none" ? "selected" : ""}>Frutta fresca di stagione 150-200 g</option>
         </select>
       </div>
@@ -3190,7 +3249,8 @@ function menuView() {
       <div class="extra-choice">
         <label>Frutta secca</label>
         <select data-a="pickcf" data-k="cfNuts">
-          <option value="${quick ? "frutta-secca-" + (w === "m" ? "10-inclusa" : "5") : (w === "m" ? "frutta-secca-10" : "frutta-secca-15")}">
+          <option value="none" ${d.cfNuts === "none" ? "selected" : ""}>— nessuna —</option>
+          <option value="${quick ? "frutta-secca-" + (w === "m" ? "10-inclusa" : "5") : (w === "m" ? "frutta-secca-10" : "frutta-secca-15")}" ${d.cfNuts !== "none" ? "selected" : ""}>
             ${quick
               ? (w === "m" ? "Inclusa nella barretta: 10 g" : "Frutta secca restante 5 g")
               : (w === "m" ? "Frutta secca 10 g" : "Frutta secca 15 g")}
@@ -3230,16 +3290,20 @@ function menuView() {
   }
   const snacks = side;
 
-  const overCount = Object.entries(pl.kmax).filter(([k, max]) => (cnt[k] || 0) > max).length
-    + Object.entries(pl.xmax || {}).filter(([k, max]) => (cnt[k] || 0) > max).length;
+  const FREQ_TOL = 0.5;
+  const isFreqOver = (count, max) => Math.round(((Number(count) || 0) - max) * 100) / 100 > FREQ_TOL;
+  const overCount = Object.entries(pl.kmax).filter(([k, max]) => isFreqOver(cnt[k] || 0, max)).length
+    + Object.entries(pl.xmax || {}).filter(([k, max]) => isFreqOver(cnt[k] || 0, max)).length;
   const fmtFreq = n => String(Math.round((Number(n) || 0) * 100) / 100).replace(".", ",");
   const frequencyItem = (name, count, max, minimum = false) => {
-    const state = minimum ? (count >= max ? "minimum" : "") : (count > max ? "over" : count >= max ? "full" : "");
+    const over = !minimum && isFreqOver(count, max);
+    const state = minimum ? (count >= max ? "minimum" : "") : (over ? "over" : count >= max ? "full" : "");
     const progress = Math.min(100, max ? count / max * 100 : 0);
     const note = minimum ? (count >= max ? "Obiettivo raggiunto" : "Obiettivo minimo")
-      : count > max ? `Limite superato (+${fmtFreq(count - max)})`
-        : count === max ? "Al limite"
-          : count === 0 ? "Non pianificato" : `${fmtFreq(max - count)} disponibili`;
+      : over ? `Limite superato (+${fmtFreq(count - max)})`
+        : count > max ? `In tolleranza (+${fmtFreq(count - max)})`
+          : count === max ? "Al limite"
+            : count === 0 ? "Non pianificato" : `${fmtFreq(max - count)} disponibili`;
     return `<article class="frequency-item ${state}">
       <span class="frequency-name">${esc(name)}</span>
       <b class="frequency-count">${fmtFreq(count)} / ${minimum ? "min. " : ""}${fmtFreq(max)}</b>
@@ -3347,8 +3411,106 @@ function menuView() {
     </div>
   </details>`;
 
+  // Riepilogo totale alimenti della giornata (stile lista)
+  const dayTotals = new Map();
+  const normalizeRecapName = name => {
+    if (/^Burger/i.test(name)) return "Burger o polpette vegetali";
+    if (/^Cereali da colazione$/i.test(name)) return "Cereali da colazione";
+    if (/^Cereali(\s*\(|\/|$)/i.test(name)) return "Cereali (pasta, riso, farro...)";
+    if (/^Legumi cotti\s*\(/i.test(name)) return "Legumi cotti (lupini, edamame...)";
+    if (/^Legumi (cotti|pronti)$/i.test(name)) return "Legumi pronti";
+    if (/^(Tofu|Tempeh|Soia disidratata)/i.test(name)) return "Tofu, tempeh o soia disidratata";
+    if (/^Yogurt (bianco|vaccino|vegetale)/i.test(name)) return "Yogurt vaccino o vegetale";
+    return name;
+  };
+  const addRecapItem = ([rawName, rawQty, rawUnit]) => {
+    const qty = Number(rawQty) || 0;
+    if (qty <= 0) return;
+    const unit = rawUnit || "g";
+    const name = normalizeRecapName(rawName);
+    const key = `${name}|${unit}`;
+    const prev = dayTotals.get(key) || { name, qty: 0, unit };
+    prev.qty += qty;
+    dayTotals.set(key, prev);
+  };
+
+  for (const [m] of MEALS) {
+    const op = d[m] && byId(pl.meals[m], d[m]);
+    const hasComposed = d.composition?.[m]?.items?.some(x => Number(x.qty) > 0);
+    if (!op && !hasComposed) continue;
+    composedMealItems(op || null, m, d, pl).forEach(addRecapItem);
+    if ((m === "pra" || m === "cen") && op?.k !== "pf") {
+      addRecapItem(["Verdura di stagione", 1, "porz."]);
+      addRecapItem(["Olio extravergine", pl.oil || 15, "g"]);
+    }
+  }
+
+  if (d.cfOn || d.cyc) {
+    if (d.cfFruit !== "none") addRecapItem(["Frutta fresca di stagione", 175, "g"]);
+    const quick = !!d.cfQuick;
+    if (quick) addRecapItem(["Barretta proteica", 1, "pz"]);
+    const cerealCounts = d.cfCereals || {};
+    ["pavesini", "gelee", "polpa", "succo", "disidratata", "gel", "patate"].forEach(id => {
+      const n = cerealCounts[id] || 0;
+      if (!n) return;
+      if (id === "pavesini") addRecapItem(["Pavesini", n, "pz"]);
+      else if (id === "gelee") addRecapItem(["Caramelle gelée", n * 4, "pz"]);
+      else if (id === "polpa") addRecapItem(["Polpa di frutta", n * 100, "g"]);
+      else if (id === "succo") addRecapItem(["Succo di frutta", n * 200, "ml"]);
+      else if (id === "disidratata") addRecapItem(["Frutta disidratata", n * 30, "g"]);
+      else if (id === "gel") addRecapItem(["Gel di maltodestrine", n * 30, "ml"]);
+      else if (id === "patate") addRecapItem(["Purea di patate", n * 150, "g"]);
+    });
+    if (d.cfNuts !== "none") {
+      if (!quick) addRecapItem(["Frutta secca", w === "m" ? 10 : 15, "g"]);
+      else if (w === "p") addRecapItem(["Frutta secca", 5, "g"]);
+    }
+    const secondId = d.cfSecond || "";
+    if (secondId.includes("bianco")) {
+      addRecapItem(["Yogurt vaccino o vegetale", w === "m" ? (quick ? 125 : 250) : (quick ? 250 : 375), "g"]);
+    } else if (secondId.includes("greco")) {
+      addRecapItem(["Yogurt greco", w === "m" ? (quick ? 85 : 170) : (quick ? 170 : 255), "g"]);
+    } else if (secondId.includes("polvere")) {
+      addRecapItem(["Proteine in polvere", w === "m" ? (quick ? 15 : 30) : (quick ? 30 : 45), "g"]);
+    }
+  }
+
+  if (pl.run) {
+    for (let r = 0; r < (d.run || 0); r++) addRecapItem(pl.run[r % 4]);
+  }
+
+  for (const exItem of (d.ex || [])) {
+    addRecapItem([exItem.n, exItem.q, exItem.u || "porz."]);
+  }
+  if (d.ci) addRecapItem(["Cioccolato", 10, "g"]);
+  if (d.dol) addRecapItem(["Dolcino", 1, "porz."]);
+  if (d.al) addRecapItem(["Unità alcolica", 1, "porz."]);
+
+  const recapItems = Array.from(dayTotals.values()).sort((a, b) =>
+    a.name.localeCompare(b.name, "it", { sensitivity: "base" })
+  );
+  const formatRecapQty = (qty, unit) => {
+    if (unit === "pasto") return "1 pasto";
+    const val = unit === "g" ? Math.round(qty / 5) * 5 : Math.round(qty * 10) / 10;
+    return `${String(val).replace(".", ",")} ${unit}`;
+  };
+  const dayRecap = `<section class="day-recap" aria-labelledby="day-recap-title">
+    <div class="day-recap-head">
+      <h3 id="day-recap-title">📋 Riepilogo alimenti della giornata</h3>
+      <small>${FULL[S.day]} ${dt.getDate()} ${monthName(dt)}</small>
+    </div>
+    ${recapItems.length
+      ? `<ul class="day-recap-list">
+          ${recapItems.map(item => `<li>
+            <span class="day-recap-name">${esc(item.name)}</span>
+            <span class="day-recap-qty">${esc(formatRecapQty(item.qty, item.unit))}</span>
+          </li>`).join("")}
+        </ul>`
+      : `<div class="det">Nessun alimento pianificato per questa giornata.</div>`}
+  </section>`;
+
   const resetName = w === "m" ? "Martina" : "Francesco";
-  const resetWeek = `<div class="reset-week" style="text-align:center;margin-top:88px;padding:28px 12px 56px;border-top:1px solid var(--design-line)">
+  const resetWeek = `<div class="reset-week" style="text-align:center;margin-top:28px;padding:28px 12px 56px;border-top:1px solid var(--design-line)">
     ${S.confirmResetWeek
       ? `<p style="margin:0 0 14px;font-weight:600">Svuotare tutti i pasti della settimana di ${resetName}?<br><small style="font-weight:400">L'operazione non si può annullare.</small></p>
          <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap">
@@ -3361,7 +3523,7 @@ function menuView() {
   return `${h}${frequency}<div class="menu-content-grid">
     <div class="meal-column">${meal}</div>
     <aside class="training-column">${training}</aside>
-  </div>${resetWeek}</div>`;
+  </div>${dayRecap}${resetWeek}</div>`;
 }
 
 function menuForDate(w, date) {
@@ -3387,9 +3549,19 @@ function shopCalc() {
     for (const w of ["m", "p"]) {
       const pl = getPlan(w);
       const d = (menuForDate(w, x).d[wd]) || {};
+      const normalizeShopName = name => {
+        if (/^Burger/i.test(name)) return "Burger o polpette vegetali";
+        if (/^Cereali da colazione$/i.test(name)) return "Cereali da colazione";
+        if (/^Cereali(\s*\(|\/|$)/i.test(name)) return "Cereali (pasta, riso, farro...)";
+        if (/^Legumi cotti\s*\(/i.test(name)) return "Legumi cotti (lupini, edamame...)";
+        if (/^Legumi (cotti|pronti)$/i.test(name)) return "Legumi pronti";
+        if (/^(Tofu|Tempeh|Soia disidratata)/i.test(name)) return "Tofu, tempeh o soia disidratata";
+        if (/^Yogurt (bianco|vaccino|vegetale)/i.test(name)) return "Yogurt vaccino o vegetale";
+        return name;
+      };
       const add = a => {
         if (a[2] === "pasto") return;
-        const k = a[0] + "|" + a[2];
+        const k = normalizeShopName(a[0]) + "|" + a[2];
         out[k] = (out[k] || 0) + a[1];
       };
 
@@ -3405,14 +3577,14 @@ function shopCalc() {
         }
       }
       if (d.cfOn || d.cyc) {
-        add(["Frutta fresca di stagione", 175, "g"]);
+        if (d.cfFruit !== "none") add(["Frutta fresca di stagione", 175, "g"]);
 
         const quick = !!d.cfQuick;
         if (quick) add(["Barretta proteica", 1, "pz"]);
 
         const cerealIds = ["pavesini", "gelee", "polpa", "succo", "disidratata", "gel", "patate"];
         const cerealCounts = d.cfCereals || {};
-        cerealIds.forEach((id, i) => {
+        cerealIds.forEach((id) => {
           const n = cerealCounts[id] || 0;
           if (!n) return;
           if (id === "pavesini") add(["Pavesini", n, "pz"]);
@@ -3423,22 +3595,21 @@ function shopCalc() {
           else if (id === "gel") add(["Gel di maltodestrine", n * 30, "ml"]);
           else if (id === "patate") add(["Purea di patate", n * 150, "g"]);
         });
-        if (!quick) add(["Frutta secca", w === "m" ? 10 : 15, "g"]);
-        else if (w === "p") add(["Frutta secca", 5, "g"]);
+        if (d.cfNuts !== "none") {
+          if (!quick) add(["Frutta secca", w === "m" ? 10 : 15, "g"]);
+          else if (w === "p") add(["Frutta secca", 5, "g"]);
+        }
 
         const secondId = d.cfSecond || "";
         if (secondId.includes("bianco")) {
           const q = w === "m" ? (quick ? 125 : 250) : (quick ? 250 : 375);
-          add(["Yogurt bianco", q, "g"]);
+          add(["Yogurt vaccino o vegetale", q, "g"]);
         } else if (secondId.includes("greco")) {
           const q = w === "m" ? (quick ? 85 : 170) : (quick ? 170 : 255);
           add(["Yogurt greco", q, "g"]);
         } else if (secondId.includes("polvere")) {
           const q = w === "m" ? (quick ? 15 : 30) : (quick ? 30 : 45);
           add(["Proteine in polvere", q, "g"]);
-        } else {
-          const q = w === "m" ? (quick ? 0.5 : 1) : (quick ? 1 : 1.5);
-          add(["Secondo a scelta", q, "porz."]);
         }
       }
       if (pl.run) {
