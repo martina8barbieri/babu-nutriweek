@@ -1399,36 +1399,76 @@ const S = {
   authError: ""
 };
 
+const LOCAL_VIEW_KEY = "babu_nutriweek_view_v1";
+
+function loadLocalView() {
+  try {
+    const raw = localStorage.getItem(LOCAL_VIEW_KEY);
+    if (!raw) return;
+    const view = JSON.parse(raw);
+    if (view.who === "m" || view.who === "p") S.who = view.who;
+    if (Number.isInteger(view.weekOffset)) S.weekOffset = view.weekOffset;
+  } catch (e) {
+    console.warn("Errore lettura preferenze vista locali", e);
+  }
+}
+
+function saveLocalView() {
+  try {
+    localStorage.setItem(LOCAL_VIEW_KEY, JSON.stringify({
+      who: S.who,
+      weekOffset: S.weekOffset
+    }));
+  } catch (e) {
+    console.warn("Errore salvataggio preferenze vista locali", e);
+  }
+}
+
+function syncActiveWeekToMap() {
+  const wk = activeWeekKey();
+  S.weeks[wk] = S.weeks[wk] || { m: { d: {} }, p: { d: {} } };
+  S.weeks[wk][S.who] = JSON.parse(JSON.stringify(S.menu[S.who] || { d: {} }));
+}
+
 // Caricamento iniziale da localStorage
 function loadLocal() {
+  loadLocalView();
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return;
     const data = JSON.parse(raw);
-    if (data.menu) S.menu = data.menu;
     if (data.weeks) S.weeks = data.weeks;
-    if (Number.isInteger(data.weekOffset)) S.weekOffset = data.weekOffset;
     if (data.shop) Object.assign(S.shop, data.shop);
-    if (data.who) S.who = data.who;
-    S.weeks[activeWeekKey()] = cloneMenu();
+    const wk = activeWeekKey();
+    if (S.weeks[wk]) {
+      S.menu = {
+        m: JSON.parse(JSON.stringify(S.weeks[wk].m || { d: {} })),
+        p: JSON.parse(JSON.stringify(S.weeks[wk].p || { d: {} }))
+      };
+    } else if (data.menu) {
+      S.menu = data.menu;
+      S.weeks[wk] = cloneMenu();
+    }
   } catch (e) {
     console.warn("Errore lettura dati locali", e);
   }
 }
 
-function saveLocal() {
+function saveLocal(options = {}) {
+  const { syncRemote = true } = options;
   try {
-    S.weeks[activeWeekKey()] = cloneMenu();
+    saveLocalView();
+    syncActiveWeekToMap();
     localStorage.setItem(STORAGE_KEY, JSON.stringify({
-      who: S.who,
       menu: S.menu,
       shop: S.shop,
-      weeks: S.weeks,
-      weekOffset: S.weekOffset
+      weeks: S.weeks
     }));
-    localStateRevision++;
-    localChangesPending = true;
-    queueSupabaseSave();
+    if (syncRemote) {
+      localStateRevision++;
+      localChangesPending = true;
+      queueSupabaseSave();
+    }
   } catch (e) {
     S.msg = "Impossibile salvare nel browser.";
   }
@@ -1444,23 +1484,29 @@ let localChangesPending = false;
 const localWriteTimestamps = new Set();
 
 function getSharedState() {
-  S.weeks[activeWeekKey()] = cloneMenu();
+  syncActiveWeekToMap();
   return {
-    who: S.who,
     menu: S.menu,
     shop: S.shop,
-    weeks: S.weeks,
-    weekOffset: S.weekOffset
+    weeks: S.weeks
   };
 }
 
 function applySharedState(data) {
   if (!data) return;
-  if (data.menu) S.menu = data.menu;
   if (data.shop) Object.assign(S.shop, data.shop);
-  if (data.who) S.who = data.who;
   if (data.weeks) S.weeks = data.weeks;
-  if (Number.isInteger(data.weekOffset)) S.weekOffset = data.weekOffset;
+
+  const wk = activeWeekKey();
+  if (S.weeks[wk]) {
+    S.menu = {
+      m: JSON.parse(JSON.stringify(S.weeks[wk].m || { d: {} })),
+      p: JSON.parse(JSON.stringify(S.weeks[wk].p || { d: {} }))
+    };
+  } else if (data.menu) {
+    S.menu = data.menu;
+  }
+
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(getSharedState()));
   } catch (e) {
@@ -1473,6 +1519,8 @@ function queueSupabaseSave() {
   clearTimeout(supabaseSaveTimer);
   supabaseSaveTimer = setTimeout(async () => {
     const revision = localStateRevision;
+    const editedWho = S.who;
+    const editedWeekKey = activeWeekKey();
     const snapshot = JSON.parse(JSON.stringify(getSharedState()));
     const updatedAt = new Date().toISOString();
     const timestamp = Date.parse(updatedAt);
@@ -1482,11 +1530,33 @@ function queueSupabaseSave() {
     }
 
     supabaseSaveQueue = supabaseSaveQueue.then(async () => {
+      const { data: remoteRow } = await supabaseClient
+        .from("app_state")
+        .select("data")
+        .eq("id", "shared")
+        .maybeSingle();
+
+      const merged = remoteRow?.data
+        ? JSON.parse(JSON.stringify(remoteRow.data))
+        : snapshot;
+
+      merged.weeks = merged.weeks || {};
+      merged.weeks[editedWeekKey] = merged.weeks[editedWeekKey] || { m: { d: {} }, p: { d: {} } };
+      merged.weeks[editedWeekKey][editedWho] = snapshot.weeks?.[editedWeekKey]?.[editedWho] || snapshot.menu[editedWho];
+
+      merged.menu = merged.menu || { m: { d: {} }, p: { d: {} } };
+      merged.menu[editedWho] = snapshot.menu[editedWho];
+      merged.shop = snapshot.shop;
+
+      // Rimuove eventuali chiavi di vista globale legacy (who, weekOffset) dal record condiviso
+      delete merged.who;
+      delete merged.weekOffset;
+
       const { error } = await supabaseClient
         .from("app_state")
         .upsert({
           id: "shared",
-          data: snapshot,
+          data: merged,
           updated_at: updatedAt
         }, { onConflict: "id" });
 
@@ -1567,6 +1637,7 @@ async function handleAuthChange(event, session) {
     if (event === "SIGNED_OUT") {
       try {
         localStorage.removeItem(STORAGE_KEY);
+        localStorage.removeItem(LOCAL_VIEW_KEY);
       } catch (error) {
         console.warn("Errore rimozione cache locale", error);
       }
@@ -2509,13 +2580,16 @@ function mealComposer(meal, op, d, who, pl) {
 }
 
 function changeWeek(delta) {
-  S.weeks[activeWeekKey()] = cloneMenu();
+  syncActiveWeekToMap();
   S.weekOffset += delta;
   const key = activeWeekKey();
   S.menu = S.weeks[key]
-    ? JSON.parse(JSON.stringify(S.weeks[key]))
+    ? {
+        m: JSON.parse(JSON.stringify(S.weeks[key].m || { d: {} })),
+        p: JSON.parse(JSON.stringify(S.weeks[key].p || { d: {} }))
+      }
     : { m: { d: {} }, p: { d: {} } };
-  saveLocal();
+  saveLocal({ syncRemote: false });
 }
 
 function menuView() {
@@ -3413,7 +3487,7 @@ document.addEventListener("click", async e => {
   if (!S.authenticated) return;
 
   if (a === "tab") { S.tab = v; S.openMeal = null; S.pickerOpen = null; }
-  else if (a === "who") { S.who = v; S.openMeal = null; S.pickerOpen = null; saveLocal(); }
+  else if (a === "who") { S.who = v; S.openMeal = null; S.pickerOpen = null; saveLocal({ syncRemote: false }); }
   else if (a === "weekprev") { changeWeek(-1); }
   else if (a === "weeknext") { changeWeek(1); }
   else if (a === "day") { S.day = +v; S.openMeal = null; S.pickerOpen = null; }
