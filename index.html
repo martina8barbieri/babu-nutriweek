@@ -1227,7 +1227,7 @@ const MP = {
       o("p7", "seitan", PT(200), PA(45), SE),
       o("p8", "ultra", CE(80), UP),
       o("pe", "pesce", CE(80), A("Pesce fresco o surgelato", 142)),
-      o("pf", "pf", A("Pasto libero (es. pizza)", 1, "pasto"))
+      o("pf", "pf", A("Pasto libero", 1, "pasto"))
     ],
     cen: [
       o("d1", "legumi", CE(80), LE(50)),
@@ -1239,7 +1239,7 @@ const MP = {
       o("d7", "seitan", PA(100), SE),
       o("d8", "ultra", PA(100), UP),
       o("pe", "pesce", CE(80), A("Pesce fresco o surgelato", 142)),
-      o("pf", "pf", A("Pasto libero (es. pizza)", 1, "pasto"))
+      o("pf", "pf", A("Pasto libero", 1, "pasto"))
     ]
   },
   cf: [
@@ -1296,7 +1296,7 @@ const FP = {
       o("p8", "carner", PT(400), PA(22), CR),
       o("p9", "stag", CE(100), FS),
       o("p10", "ultra", PA(130), UP),
-      o("pf", "pf", A("Pasto libero (es. pizza)", 1, "pasto"))
+      o("pf", "pf", A("Pasto libero", 1, "pasto"))
     ],
     cen: [
       o("d1", "legumi", CE(80), LE(50)),
@@ -1309,7 +1309,7 @@ const FP = {
       o("d8", "carner", PT(200), PA(22), CR),
       o("d9", "stag", CE(80), FS),
       o("d10", "ultra", CE(80), UP),
-      o("pf", "pf", A("Pasto libero (es. pizza)", 1, "pasto"))
+      o("pf", "pf", A("Pasto libero", 1, "pasto"))
     ]
   },
   cf: [
@@ -1639,6 +1639,7 @@ const composerKey = (who, day, meal) => `${who}-${day}-${meal}`;
 
 const COMPOSE_CARBS = [
   ["cereali", "Cereali, pasta, riso, orzo, farro o cous cous"],
+  ["farina", "Farina"],
   ["pane", "Pane"],
   ["patate", "Patate"],
   ["crackers", "Crackers"],
@@ -1699,6 +1700,7 @@ const COMPOSE_FRUITS = [
 ];
 const FREE_CEREAL_EQUIVALENTS = {
   cereali: { label: "Cereali/pasta/riso/orzo/farro/cous cous", factor: 1, unit: "g" },
+  farina: { label: "Farina", factor: 1, unit: "g" },
   pane: { label: "Pane", factor: 1 / 0.77, unit: "g" },
   patate: { label: "Patate", factor: 4, unit: "g" },
   crackers: { label: "Crackers", factor: 1 / 1.14, unit: "g" },
@@ -1801,6 +1803,7 @@ const freeMealTemplate = (meal, who, pl) => {
 
 const cerealFoodFromName = name => {
   if (/^Cereali \(pasta|^Cereali$|^Cereali da colazione/.test(name)) return "cereali";
+  if (/^Farina/.test(name)) return "farina";
   if (/^Pane/.test(name)) return "pane";
   if (/^Patate/.test(name)) return "patate";
   if (/^Crackers/.test(name)) return "crackers";
@@ -1921,9 +1924,16 @@ const mealDescription = (op, meal, d, pl) => {
 };
 
 function savedComposedMeals(who, meal, pl) {
-  const mealsToScan = (meal === "spu" || meal === "mer") ? ["spu", "mer"] : [meal];
+  const mealsToScan = (meal === "spu" || meal === "mer")
+    ? ["spu", "mer"]
+    : (meal === "pra" || meal === "cen")
+      ? ["pra", "cen"]
+      : [meal];
   const baseLabels = new Set(
-    mealsToScan.flatMap(m => (pl.meals[m] || []).map(op => lab(op)))
+    ["m", "p"].flatMap(person => {
+      const personPlan = getPlan(person);
+      return mealsToScan.flatMap(m => (personPlan.meals[m] || []).map(op => lab(op)));
+    })
   );
   const found = new Map();
   const weeksToScan = new Map();
@@ -1933,19 +1943,22 @@ function savedComposedMeals(who, meal, pl) {
   weeksToScan.set(activeWeekKey(), S.menu);
 
   for (const wData of weeksToScan.values()) {
-    const daysObj = wData?.[who]?.d || {};
-    for (const dayData of Object.values(daysObj)) {
-      for (const m of mealsToScan) {
-        const config = dayData?.composition?.[m];
-        if (!config?.items?.length) continue;
-        const items = composedMealItems(null, m, dayData, pl);
-        if (!items.length) continue;
-        const label = formatMealItemsText(items);
-        if (!label || baseLabels.has(label) || found.has(label)) continue;
-        found.set(label, {
-          label,
-          items: JSON.parse(JSON.stringify(config.items))
-        });
+    for (const person of ["m", "p"]) {
+      const personPlan = getPlan(person);
+      const daysObj = wData?.[person]?.d || {};
+      for (const dayData of Object.values(daysObj)) {
+        for (const m of mealsToScan) {
+          const config = dayData?.composition?.[m];
+          if (!config?.items?.length) continue;
+          const items = composedMealItems(null, m, dayData, personPlan);
+          if (!items.length) continue;
+          const label = formatMealItemsText(items);
+          if (!label || baseLabels.has(label) || found.has(label)) continue;
+          found.set(label, {
+            label,
+            items: JSON.parse(JSON.stringify(config.items))
+          });
+        }
       }
     }
   }
@@ -2579,7 +2592,10 @@ function menuView() {
     const config = d.composition?.[meal];
 
     if (!op && !config?.items) continue;
-    if (op?.k === "pf" && !config?.items) continue;
+    if (op?.k === "pf" && !config?.items) {
+      if (meal === "pra" || meal === "cen") consumed.verdura += 1;
+      continue;
+    }
 
     if (config?.items) {
       for (const item of config.items) {
@@ -2714,21 +2730,28 @@ function menuView() {
         const max = needsTable.max[key];
         const value = consumed[key];
         const isInfinite = key === "verdura";
+        const isFruitOver = key === "frutta" && value > max;
         const displayValue = key === "secondo" ? String(value).replace(".", ",") : value;
         const displayMin = key === "secondo" ? String(min).replace(".", ",") : min;
         const displayMax = isInfinite ? "∞" : (key === "secondo" ? String(max).replace(".", ",") : max);
         const progress = isInfinite ? (value >= min ? 100 : value / min * 100) : (max > 0 ? Math.min(100, value / max * 100) : 0);
         const minimumProgress = isInfinite ? 100 : (max > 0 ? Math.min(100, min / max * 100) : 0);
-        const state = isInfinite ? (value >= min ? "infinity" : "") : (value > max ? "over" : value >= max ? "full" : "");
+        const state = isInfinite
+          ? (value >= min ? "infinity" : "")
+          : isFruitOver
+            ? "infinity"
+            : (value > max ? "over" : value >= max ? "full" : "");
         const note = isInfinite
           ? (value >= min ? "Fabbisogno minimo raggiunto" : `${String((min - value).toFixed(1)).replace(".", ",")} porzioni mancano`)
-          : value < min
-          ? `Sotto il minimo · ${key === "secondo" ? String((min - value).toFixed(1)).replace(".", ",") : min - value} ${unit} mancano`
-          : value > max
-            ? `Supera il massimo di ${key === "secondo" ? String((value - max).toFixed(1)).replace(".", ",") : value - max} ${unit}`
-            : value === max
-              ? "Al massimo"
-              : "Fabbisogno minimo raggiunto";
+          : isFruitOver
+            ? `Oltre la quota base (+${value - max} ${unit}) · nessun limite massimo`
+            : value < min
+              ? `Sotto il minimo · ${key === "secondo" ? String((min - value).toFixed(1)).replace(".", ",") : min - value} ${unit} mancano`
+              : value > max
+                ? `Supera il massimo di ${key === "secondo" ? String((value - max).toFixed(1)).replace(".", ",") : value - max} ${unit}`
+                : value === max
+                  ? "Al massimo"
+                  : "Fabbisogno minimo raggiunto";
         return `<article class="need-counter ${state}">
           <span class="need-name">${esc(label)}</span>
           <b class="need-count">${displayValue} / ${displayMax} ${unit}</b>
@@ -2874,7 +2897,7 @@ function menuView() {
       <div class="zone-heading"><b class="zone-title">🍰 Sfizi</b></div>
       <div class="snack-list">
         ${xs.map(([k, ic, n]) => `<label class="snack-row">
-          <input type="checkbox" data-a="x" data-k="${k}" ${d[k] ? "checked" : ""} ${!d[k] && (cnt[k] || 0) >= pl.xmax[k] ? "disabled" : ""}>
+          <input type="checkbox" data-a="x" data-k="${k}" ${d[k] ? "checked" : ""} ${k !== "dol" && !d[k] && (cnt[k] || 0) >= pl.xmax[k] ? "disabled" : ""}>
           <span>${ic} ${n}</span>
           <b>${cnt[k] || 0}/${pl.xmax[k]}</b>
         </label>`).join("")}
@@ -3039,7 +3062,7 @@ function shopCalc() {
         const hasComposed = d.composition?.[m]?.items?.some(x => Number(x.qty) > 0);
         if (op || hasComposed) {
           composedMealItems(op || null, m, d, pl).forEach(add);
-          if ((m === "pra" || m === "cen") && op?.k !== "pf" && !hasComposed) {
+          if ((m === "pra" || m === "cen") && !hasComposed) {
             add(["Verdura di stagione", 1, "porz."]);
           }
         }
