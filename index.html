@@ -1260,8 +1260,8 @@ const MP = {
       o("c4", "altro", FRU, A("Latte vaccino", 125, "ml"), PA(45), CFS(20)),
       o("c5", "altro", FRU, A("Yogurt bianco", 125), A("Cereali da colazione", 50), A("Frutta secca", 15)),
       o("c6", "altro", FRU, PA(45), SEC, A("Olio o frutta secca", 10)),
-      o("c7", "altro", FRU, PA(45), UO, CFS(10), A("Latte vaccino", 125, "ml"), A("Miele", 20)),
-      o("c8", "altro", FRU, PA(45), UO, CFS(10), A("Latte vaccino", 125, "ml"), A("Marmellata", 20)),
+      o("c7", "altro", FRU, PA(45), UO, CFS(10), A("Latte vaccino", 125, "ml"), A("Marmellata o miele", 20)),
+      o("c10", "altro", FRU, PA(45), FF, A("Frutta secca", 20), A("Latte vaccino", 125, "ml"), A("Marmellata o miele", 20)),
       o("c9", "altro", FRU, A("Latte vaccino", 250, "ml"), A("Cereali da colazione", 50))
     ],
     spu: [
@@ -1329,8 +1329,8 @@ const FP = {
       o("c4", "altro", FRU, A("Latte vaccino", 125, "ml"), PA(45), CFS(25)),
       o("c5", "altro", FRU, A("Latte vaccino", 125, "ml"), A("Cereali da colazione", 50), A("Frutta secca", 15)),
       o("c6", "altro", FRU, PA(45), SEC, A("Olio o frutta secca", 10)),
-      o("c7", "altro", FRU, PA(45), UO, CFS(10), A("Latte vaccino", 125, "ml"), A("Miele", 20)),
-      o("c8", "altro", FRU, PA(45), UO, CFS(10), A("Latte vaccino", 125, "ml"), A("Marmellata", 20)),
+      o("c7", "altro", FRU, PA(45), UO, CFS(10), A("Latte vaccino", 125, "ml"), A("Marmellata o miele", 20)),
+      o("c10", "altro", FRU, PA(45), FF, A("Frutta secca", 20), A("Latte vaccino", 125, "ml"), A("Marmellata o miele", 20)),
       o("c9", "altro", FRU, A("Latte vaccino", 250, "ml"), A("Cereali da colazione", 50))
     ],
     spu: [
@@ -2805,8 +2805,8 @@ function menuView() {
   const weekEnd = dateOf(6);
   const monthName = date => date.toLocaleDateString("it-IT", { month: "long" });
   const periodLabel = weekStart.getMonth() === weekEnd.getMonth()
-    ? `${weekStart.getDate()}–${weekEnd.getDate()} ${monthName(weekEnd)} ${weekEnd.getFullYear()}`
-    : `${weekStart.getDate()} ${monthName(weekStart)}${weekStart.getFullYear() !== weekEnd.getFullYear() ? ` ${weekStart.getFullYear()}` : ""} – ${weekEnd.getDate()} ${monthName(weekEnd)} ${weekEnd.getFullYear()}`;
+    ? monthName(weekEnd)
+    : `${monthName(weekStart)} – ${monthName(weekEnd)}`;
 
   let h = `<div class="menu-view">
     <div class="menu-toolbar">
@@ -2822,7 +2822,7 @@ function menuView() {
   h += `<div class="days">
     <div class="days-period">
       <div class="week-navigation">
-        <span class="week-period"><span aria-hidden="true">▦</span> ${esc(periodLabel)}</span>
+        <span class="week-period">${esc(periodLabel)}</span>
       </div>
     </div>
     <div class="days-grid">
