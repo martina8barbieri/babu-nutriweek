@@ -1046,6 +1046,122 @@
       .login-panel { padding: 25px 22px 30px; }
       .shop-view > .shop-setup .grid { grid-template-columns: minmax(0, 1fr); }
     }
+
+    /* Custom Meal Picker con badge "composto" */
+    .meal-picker {
+      position: relative;
+      width: 100%;
+    }
+    .meal-picker-trigger {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      width: 100%;
+      min-height: 44px;
+      padding: 10px 14px;
+      border: 1px solid var(--design-line);
+      border-radius: 11px;
+      background: #f7f8f2;
+      color: var(--design-ink);
+      font-size: .92rem;
+      text-align: left;
+      cursor: pointer;
+    }
+    .meal-composer .meal-picker-trigger {
+      background: var(--design-card);
+    }
+    .meal-picker-trigger:focus-visible {
+      border-color: var(--acc);
+      outline: 2px solid var(--acc);
+      outline-offset: 2px;
+    }
+    .meal-picker-value {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+      flex: 1;
+      line-height: 1.35;
+    }
+    .meal-picker-value.placeholder {
+      color: var(--design-muted);
+    }
+    .meal-picker-arrow {
+      flex: none;
+      width: 14px;
+      height: 9px;
+      color: #938a7b;
+      transition: transform .18s ease;
+    }
+    .meal-picker.open .meal-picker-arrow {
+      transform: rotate(180deg);
+    }
+    .meal-picker-menu {
+      position: relative;
+      z-index: 25;
+      display: none;
+      margin-top: 6px;
+      max-height: 260px;
+      overflow-y: auto;
+      padding: 5px;
+      border: 1px solid var(--design-line);
+      border-radius: 13px;
+      background: var(--design-card);
+      box-shadow: 0 12px 28px rgba(23, 71, 59, .14);
+    }
+    .meal-picker.open .meal-picker-menu {
+      display: grid;
+      gap: 3px;
+    }
+    .meal-picker-opt {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      width: 100%;
+      padding: 9px 11px;
+      border: 0;
+      border-radius: 9px;
+      background: transparent;
+      color: var(--design-ink);
+      font-size: .88rem;
+      line-height: 1.35;
+      text-align: left;
+      cursor: pointer;
+    }
+    .meal-picker-opt:hover {
+      background: #eff2e9;
+    }
+    .meal-picker-opt.sel {
+      background: var(--design-lime);
+      font-weight: 600;
+    }
+    .composed-tag {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: var(--design-lime);
+      color: var(--design-green);
+      border: 1px solid color-mix(in srgb, var(--design-green), transparent 78%);
+      font-size: .68rem;
+      font-weight: 700;
+      letter-spacing: .02em;
+      line-height: 1.2;
+      white-space: nowrap;
+    }
+    .meal-picker-opt.sel .composed-tag {
+      background: var(--design-green);
+      color: var(--design-lime);
+      border-color: var(--design-green);
+    }
+    @media (max-width: 560px) {
+      .meal-picker-trigger { min-height: 40px; padding: 9px 12px; font-size: .84rem; }
+      .meal-picker-opt { padding: 8px 10px; font-size: .82rem; }
+      .composed-tag { font-size: .63rem; padding: 2px 6px; }
+    }
   </style>
 </head>
 <body>
@@ -1275,6 +1391,7 @@ const S = {
   msg: "Salvataggio automatico attivo su questo dispositivo 🌿",
   draft: null,
   composerOpen: {},
+  pickerOpen: null,
   authenticated: false,
   authLoading: true,
   hasSession: false,
@@ -1967,6 +2084,33 @@ function counts(w, pl) {
   return c;
 }
 
+function renderMealPicker(pickerId, action, field, placeholder, options) {
+  const isOpen = S.pickerOpen === pickerId;
+  const selectedOpt = options.find(o => o.selected);
+  const renderLabel = opt => `${esc(opt.label)}${opt.composed ? ` <span class="composed-tag">composto</span>` : ""}`;
+
+  return `<div class="meal-picker ${isOpen ? "open" : ""}" data-picker="${esc(pickerId)}">
+    <button type="button" class="meal-picker-trigger" data-a="togglePicker" data-picker="${esc(pickerId)}" aria-expanded="${isOpen}">
+      <span class="meal-picker-value ${selectedOpt ? "" : "placeholder"}">
+        ${selectedOpt ? renderLabel(selectedOpt) : esc(placeholder)}
+      </span>
+      <svg class="meal-picker-arrow" viewBox="0 0 14 9" aria-hidden="true">
+        <path d="M1 1l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+      </svg>
+    </button>
+    <div class="meal-picker-menu" role="listbox">
+      <button type="button" class="meal-picker-opt ${!selectedOpt ? "sel" : ""}" data-a="${action}" data-m="${field}" data-v="">
+        ${esc(placeholder)}
+      </button>
+      ${options.map(opt => `
+        <button type="button" class="meal-picker-opt ${opt.selected ? "sel" : ""}" data-a="${action}" data-m="${field}" data-v="${esc(opt.value)}">
+          ${renderLabel(opt)}
+        </button>
+      `).join("")}
+    </div>
+  </div>`;
+}
+
 function sel(list, cur, pl, cnt, field, d = null, who = S.who) {
   const saved = savedComposedMeals(who, field, pl);
   const currentComposedLabel = d?.composition?.[field]?.items?.length
@@ -1978,22 +2122,21 @@ function sel(list, cur, pl, cnt, field, d = null, who = S.who) {
       return {
         value: op.id,
         sortKey: lab(op),
-        text: `${lab(op)}${mx ? " · max " + mx + "/sett." : ""}`,
+        label: `${lab(op)}${mx ? " · max " + mx + "/sett." : ""}`,
+        composed: false,
         selected: !currentComposedLabel && op.id === cur
       };
     }),
     ...saved.map((item, idx) => ({
       value: `saved:${idx}`,
       sortKey: item.label,
-      text: `${item.label} (composto)`,
+      label: item.label,
+      composed: true,
       selected: currentComposedLabel === item.label
     }))
   ].sort((a, b) => a.sortKey.localeCompare(b.sortKey, "it", { sensitivity: "base" }));
 
-  return `<select data-a="pick" data-m="${field}">
-    <option value="">— scegli —</option>
-    ${allOptions.map(opt => `<option value="${esc(opt.value)}" ${opt.selected ? "selected" : ""}>${esc(opt.text)}</option>`).join("")}
-  </select>`;
+  return renderMealPicker(`pick-${who}-${S.day}-${field}`, "pick", field, "— scegli —", allOptions);
 }
 
 function mealComposerLegacy(meal, op, d, who, pl) {
@@ -2262,22 +2405,26 @@ function mealComposer(meal, op, d, who, pl) {
     <div class="composer-heading"><b>Configuratore del pasto</b><small>Proposta del piano o composizione libera</small></div>
     <div class="composer-mode">
       <label>Scegli una proposta del piano
-        <select data-a="freeProposal" data-m="${meal}">
-          <option value="">— scegli proposta —</option>
-          ${[
+        ${renderMealPicker(
+          `freeProposal-${who}-${S.day}-${meal}`,
+          "freeProposal",
+          meal,
+          "— scegli proposta —",
+          [
             ...pl.meals[meal].map(option => ({
               value: option.id,
               label: lab(option),
+              composed: false,
               selected: config.base === option.id && (!config.items || formatMealItemsText(composedMealItems(null, meal, d, pl)) === lab(option))
             })),
             ...savedComposedMeals(who, meal, pl).map((item, idx) => ({
               value: `saved:${idx}`,
-              label: `${item.label} (composto)`,
+              label: item.label,
+              composed: true,
               selected: formatMealItemsText(composedMealItems(null, meal, d, pl)) === item.label
             }))
           ].sort((a, b) => a.label.localeCompare(b.label, "it", { sensitivity: "base" }))
-           .map(opt => `<option value="${esc(opt.value)}" ${opt.selected ? "selected" : ""}>${esc(opt.label)}</option>`).join("")}
-        </select>
+        )}
       </label>
       <button type="button" class="btn" data-a="freeZero" data-m="${meal}">Componi da zero</button>
       ${config.base ? `<button type="button" class="btn" data-a="freeReset" data-m="${meal}">Ripristina proposta del piano</button>` : ""}
@@ -3200,6 +3347,11 @@ function render() {
 // Gestione Click
 document.addEventListener("click", async e => {
   const b = e.target.closest("[data-a]");
+  if (!b && S.pickerOpen && !e.target.closest(".meal-picker")) {
+    S.pickerOpen = null;
+    render();
+    return;
+  }
   if (!b || b.tagName === "SELECT" || b.tagName === "INPUT") return;
 
   const a = b.dataset.a;
@@ -3229,6 +3381,63 @@ document.addEventListener("click", async e => {
   else if (a === "day") { S.day = +v; }
   else if (a === "clearday") {
     delete S.menu[S.who].d[S.day];
+    saveLocal();
+  }
+  else if (a === "togglePicker") {
+    const id = b.dataset.picker;
+    S.pickerOpen = S.pickerOpen === id ? null : id;
+  }
+  else if (a === "pick") {
+    const d = dd(S.who, S.day);
+    const meal = b.dataset.m;
+    const pl = getPlan(S.who);
+    S.pickerOpen = null;
+    if (!v) {
+      delete d[meal];
+      if (d.composition) {
+        delete d.composition[meal];
+        if (!Object.keys(d.composition).length) delete d.composition;
+      }
+    } else if (v.startsWith("saved:")) {
+      const idx = Number(v.slice(6));
+      const saved = savedComposedMeals(S.who, meal, pl)[idx];
+      if (saved) {
+        delete d[meal];
+        d.composition = d.composition || {};
+        d.composition[meal] = { base: null, items: JSON.parse(JSON.stringify(saved.items)) };
+      }
+    } else {
+      d[meal] = v;
+      if (d.composition) {
+        delete d.composition[meal];
+        if (!Object.keys(d.composition).length) delete d.composition;
+      }
+    }
+    saveLocal();
+  }
+  else if (a === "freeProposal") {
+    const d = dd(S.who, S.day);
+    const meal = b.dataset.m;
+    const pl = getPlan(S.who);
+    S.pickerOpen = null;
+    if (!v) {
+      d.composition = d.composition || {};
+      d.composition[meal] = { base: null, items: [] };
+      delete d[meal];
+    } else if (v.startsWith("saved:")) {
+      const idx = Number(v.slice(6));
+      const saved = savedComposedMeals(S.who, meal, pl)[idx];
+      if (saved) {
+        delete d[meal];
+        d.composition = d.composition || {};
+        d.composition[meal] = { base: null, items: JSON.parse(JSON.stringify(saved.items)) };
+      }
+    } else {
+      d[meal] = v;
+      const op = byId(pl.meals[meal], v);
+      d.composition = d.composition || {};
+      d.composition[meal] = { base: v, items: proposalItemsToFree(op, meal, S.who, pl) };
+    }
     saveLocal();
   }
   else if (a === "toggleComposer") {
