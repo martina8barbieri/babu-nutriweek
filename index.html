@@ -1285,6 +1285,8 @@ const MP = {
       o("p6", "stag", CE(80), FS),
       o("p7", "seitan", PT(200), PA(45), SE),
       o("p8", "ultra", CE(80), UP),
+      o("p11", "legumi", CE(80), A("Legumi cotti", 135)),
+      o("p12", "pesce", PT(300), A("Pesce fresco o surgelato", 140)),
       o("pe", "pesce", CE(80), A("Pesce fresco o surgelato", 142)),
       o("pf", "pf", A("Pasto libero", 1, "pasto"))
     ],
@@ -1297,6 +1299,8 @@ const MP = {
       o("d6", "stag", CE(80), FS),
       o("d7", "seitan", PA(100), SE),
       o("d8", "ultra", PA(100), UP),
+      o("d11", "legumi", CE(80), A("Legumi cotti", 135)),
+      o("d12", "pesce", PT(300), A("Pesce fresco o surgelato", 140)),
       o("pe", "pesce", CE(80), A("Pesce fresco o surgelato", 142)),
       o("pf", "pf", A("Pasto libero", 1, "pasto"))
     ]
@@ -1355,6 +1359,8 @@ const FP = {
       o("p7", "carneb", PT(400), PA(22), CB),
       o("p8", "carner", PT(400), PA(22), CR),
       o("p9", "ultra", PA(130), UP),
+      o("p11", "legumi", CE(100), A("Legumi cotti", 135)),
+      o("p12", "pesce", PT(400), A("Pesce fresco o surgelato", 140)),
       o("pe", "pesce", PT(200), PA(65), PE),
       o("pf", "pf", A("Pasto libero", 1, "pasto"))
     ],
@@ -1368,6 +1374,8 @@ const FP = {
       o("d7", "carneb", PT(300), CB),
       o("d8", "carner", PT(200), PA(22), CR),
       o("d9", "ultra", CE(80), UP),
+      o("d11", "legumi", CE(80), A("Legumi cotti", 135)),
+      o("d12", "pesce", PT(300), A("Pesce fresco o surgelato", 140)),
       o("pe", "pesce", PT(300), PE),
       o("pf", "pf", A("Pasto libero", 1, "pasto"))
     ]
@@ -1811,7 +1819,8 @@ function mapOptionBetweenPlans(opId, meal, srcWho, dstWho) {
   if (!srcOp) return null;
 
   if (srcOp.k && srcOp.k !== "altro") {
-    const sameCat = dstPlan.meals[meal].find(x => x.k === srcOp.k);
+    const sameCat = dstPlan.meals[meal].find(x => x.id === opId && x.k === srcOp.k)
+      || dstPlan.meals[meal].find(x => x.k === srcOp.k);
     if (sameCat) return sameCat.id;
   }
   const sameId = dstPlan.meals[meal].find(x => x.id === opId && (srcOp.k === "altro" || x.k === srcOp.k));
@@ -1824,7 +1833,7 @@ function adaptCompositionBetweenPlans(srcConfig, meal, srcWho, dstWho) {
   const dstPlan = getPlan(dstWho);
   const mappedBase = srcConfig.base ? mapOptionBetweenPlans(srcConfig.base, meal, srcWho, dstWho) : null;
 
-  const adaptedItems = srcConfig.items.map(item => {
+  const adaptedItems = srcConfig.items.filter(item => !isImplicitFreeItem(item, meal)).map(item => {
     const copy = JSON.parse(JSON.stringify(item));
     const srcTarget = freeTargetForGroup(copy.group, meal, srcWho, srcPlan);
     const dstTarget = freeTargetForGroup(copy.group, meal, dstWho, dstPlan);
@@ -2098,6 +2107,10 @@ const secondFoodFromName = name => {
   return "tofu";
 };
 
+// A pranzo e cena verdura e olio sono sempre inclusi "a modo loro": non entrano nel configuratore né nelle etichette
+const isImplicitFreeItem = (item, meal) => (meal === "pra" || meal === "cen") &&
+  (item.group === "verdura" || (item.group === "grassi" && item.food === "olio"));
+
 const proposalItemsToFree = (op, meal, who, pl) => {
   if (!op) return [];
   const items = [];
@@ -2123,10 +2136,6 @@ const proposalItemsToFree = (op, meal, who, pl) => {
     } else if (isFruitItem([name])) {
       items.push({ group: "frutta", food: "stagione", qty: Number(qty), unit: "g", share: 100 });
     }
-  }
-  if (meal === "pra" || meal === "cen") {
-    items.push({ group: "verdura", food: "stagione", qty: 1, unit: "porz.", share: 100 });
-    if (!items.some(item => item.group === "grassi")) items.push({ group: "grassi", food: "olio", qty: pl.oil || 15, unit: "g", share: 100 });
   }
   return items;
 };
@@ -2155,6 +2164,7 @@ function composedMealItems(op, meal, d, pl) {
   const output = [];
   for (const item of config.items) {
     if (item.qty <= 0) continue;
+    if (isImplicitFreeItem(item, meal)) continue;
     if (item.group === "cereali") {
       const meta = FREE_CEREAL_EQUIVALENTS[item.food];
       output.push([meta?.label || item.food, Number(item.qty), item.unit || "g"]);
@@ -2196,6 +2206,13 @@ const mealDescription = (op, meal, d, pl) => {
   return formatMealItemsText(items);
 };
 
+// Etichetta di una proposta del piano nella stessa forma delle composizioni libere (per riconoscere composizioni identiche alla proposta)
+function optionComposedLabel(op, meal, who) {
+  const pl = getPlan(who);
+  const d = { composition: { [meal]: { base: op.id, items: proposalItemsToFree(op, meal, who, pl) } } };
+  return formatMealItemsText(composedMealItems(null, meal, d, pl));
+}
+
 function savedComposedMeals(who, meal, pl) {
   const mealsToScan = (meal === "spu" || meal === "mer")
     ? ["spu", "mer"]
@@ -2205,7 +2222,7 @@ function savedComposedMeals(who, meal, pl) {
   const baseLabels = new Set(
     ["m", "p"].flatMap(person => {
       const personPlan = getPlan(person);
-      return mealsToScan.flatMap(m => (personPlan.meals[m] || []).map(op => lab(op)));
+      return mealsToScan.flatMap(m => (personPlan.meals[m] || []).flatMap(op => [lab(op), optionComposedLabel(op, m, person)]));
     })
   );
   const found = new Map();
@@ -2416,7 +2433,7 @@ function sel(list, cur, pl, cnt, field, d = null, who = S.who) {
         sortKey: lab(op),
         label: `${lab(op)}${mx ? " · max " + mx + "/sett." : ""}`,
         composed: false,
-        selected: !currentComposedLabel && op.id === cur
+        selected: op.id === cur && (!currentComposedLabel || currentComposedLabel === optionComposedLabel(op, field, who))
       };
     }),
     ...saved.map((item, idx) => ({
@@ -2691,9 +2708,7 @@ function mealComposer(meal, op, d, who, pl) {
     ? ["cereali", "secondo", "grassi", "latte-yogurt", "miele-marmellata", "frutta"]
     : meal === "spu" || meal === "mer"
       ? ["cereali", "secondo", "grassi", "latte-yogurt", "frutta"]
-    : meal === "pra"
-      ? ["cereali", "secondo", "grassi", "frutta", "verdura"]
-      : ["cereali", "secondo", "grassi", "frutta", "verdura"];
+    : ["cereali", "secondo", "frutta"];
 
   let html = `<div class="meal-composer">
     <div class="composer-heading"><b>Configuratore del pasto</b><small>Proposta del piano o composizione libera</small></div>
@@ -2709,7 +2724,7 @@ function mealComposer(meal, op, d, who, pl) {
               value: option.id,
               label: lab(option),
               composed: false,
-              selected: config.base === option.id && (!config.items || formatMealItemsText(composedMealItems(null, meal, d, pl)) === lab(option))
+              selected: config.base === option.id && (!config.items || [lab(option), optionComposedLabel(option, meal, who)].includes(formatMealItemsText(composedMealItems(null, meal, d, pl))))
             })),
             ...savedComposedMeals(who, meal, pl).map((item, idx) => ({
               value: `saved:${idx}`,
@@ -2876,9 +2891,14 @@ function menuView() {
     }
 
     if (config?.items) {
+      if ((meal === "pra" || meal === "cen") && op?.k !== "pf") {
+        consumed.verdura += 1;
+        consumed.grassi += pl.oil || 15;
+      }
       for (const item of config.items) {
         const qty = Number(item.qty) || 0;
         if (qty <= 0) continue;
+        if (isImplicitFreeItem(item, meal)) continue;
 
         if (item.group === "cereali") {
           consumed.cereali += cerealEquivalentFromItem(item);
@@ -3346,7 +3366,7 @@ function shopCalc() {
         const hasComposed = d.composition?.[m]?.items?.some(x => Number(x.qty) > 0);
         if (op || hasComposed) {
           composedMealItems(op || null, m, d, pl).forEach(add);
-          if ((m === "pra" || m === "cen") && !hasComposed) {
+          if (m === "pra" || m === "cen") {
             add(["Verdura di stagione", 1, "porz."]);
           }
         }
