@@ -1921,7 +1921,10 @@ const mealDescription = (op, meal, d, pl) => {
 };
 
 function savedComposedMeals(who, meal, pl) {
-  const baseLabels = new Set((pl.meals[meal] || []).map(op => lab(op)));
+  const mealsToScan = (meal === "spu" || meal === "mer") ? ["spu", "mer"] : [meal];
+  const baseLabels = new Set(
+    mealsToScan.flatMap(m => (pl.meals[m] || []).map(op => lab(op)))
+  );
   const found = new Map();
   const weeksToScan = new Map();
   for (const [wk, wData] of Object.entries(S.weeks || {})) {
@@ -1932,16 +1935,18 @@ function savedComposedMeals(who, meal, pl) {
   for (const wData of weeksToScan.values()) {
     const daysObj = wData?.[who]?.d || {};
     for (const dayData of Object.values(daysObj)) {
-      const config = dayData?.composition?.[meal];
-      if (!config?.items?.length) continue;
-      const items = composedMealItems(null, meal, dayData, pl);
-      if (!items.length) continue;
-      const label = formatMealItemsText(items);
-      if (!label || baseLabels.has(label) || found.has(label)) continue;
-      found.set(label, {
-        label,
-        items: JSON.parse(JSON.stringify(config.items))
-      });
+      for (const m of mealsToScan) {
+        const config = dayData?.composition?.[m];
+        if (!config?.items?.length) continue;
+        const items = composedMealItems(null, m, dayData, pl);
+        if (!items.length) continue;
+        const label = formatMealItemsText(items);
+        if (!label || baseLabels.has(label) || found.has(label)) continue;
+        found.set(label, {
+          label,
+          items: JSON.parse(JSON.stringify(config.items))
+        });
+      }
     }
   }
   return Array.from(found.values()).sort((a, b) =>
