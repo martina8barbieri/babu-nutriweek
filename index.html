@@ -1257,23 +1257,24 @@ const MP = {
       o("c1", "altro", FRU, A("Latte vaccino", 125, "ml"), A("Biscotti", 50)),
       o("c2", "altro", FRU, A("Latte vaccino", 125, "ml"), A("Dolce", 60)),
       o("c3", "altro", FRU, A("Latte vaccino", 125, "ml"), PA(45), CFS(15), A("Marmellata o miele", 20)),
-      o("c4", "altro", FRU, A("Yogurt bianco", 125), A("Cereali da colazione", 50), A("Frutta secca", 15)),
-      o("c5", "altro", FRU, A("Latte vaccino", 125, "ml"), PA(45), CFS(20)),
+      o("c4", "altro", FRU, A("Latte vaccino", 125, "ml"), PA(45), CFS(20)),
+      o("c5", "altro", FRU, A("Yogurt bianco", 125), A("Cereali da colazione", 50), A("Frutta secca", 15)),
       o("c6", "altro", FRU, PA(45), SEC, A("Olio o frutta secca", 10)),
       o("c7", "altro", FRU, PA(45), UO, CFS(10), A("Latte vaccino", 125, "ml"), A("Miele", 20)),
       o("c8", "altro", FRU, PA(45), UO, CFS(10), A("Latte vaccino", 125, "ml"), A("Marmellata", 20)),
       o("c9", "altro", FRU, A("Latte vaccino", 250, "ml"), A("Cereali da colazione", 50))
     ],
     spu: [
-      o("s1", "altro", FRU, A("Semi o frutta secca", 10)),
-      o("s2", "altro", YV(250), FRU),
-      o("s3", "altro", YV(125), A("Cereali", 20)),
-      o("s4", "altro", A("Legumi cotti", 50), CRK(17)),
-      o("s5", "altro", CRK(17), A("Olive denocciolate", 30)),
-      o("s6", "altro", CRK(35)),
-      o("s7", "altro", A("Barretta", 40)),
-      o("s8", "altro", A("Cereali", 20), A("Secondo a scelta", 0.5, "porz.")),
-      o("s9", "altro", FRU)
+      o("s1", "altro", FRU),
+      o("s2", "altro", FRU, A("Semi o frutta secca", 10)),
+      o("s3", "altro", YV(250), FRU),
+      o("s4", "altro", YV(125), A("Cereali", 20)),
+      o("s5", "altro", A("Legumi cotti (lupini, edamame)", 50), CRK(17)),
+      o("s6", "altro", A("Legumi tostati", 15)),
+      o("s7", "altro", CRK(17), A("Olive denocciolate", 30)),
+      o("s8", "altro", CRK(35)),
+      o("s9", "altro", A("Barretta", 40)),
+      o("s10", "altro", A("Cereali", 20), A("Secondo a scelta", 0.5, "porz."))
     ],
     pra: [
       o("p1", "legumi", CE(60), PA(22), LE(50)),
@@ -1327,13 +1328,14 @@ const FP = {
       o("c3", "altro", FRU, A("Latte vaccino", 125, "ml"), PA(45), CFS(15), A("Marmellata o miele", 20)),
       o("c4", "altro", FRU, A("Latte vaccino", 125, "ml"), PA(45), CFS(25)),
       o("c5", "altro", FRU, A("Latte vaccino", 125, "ml"), A("Cereali da colazione", 50), A("Frutta secca", 15)),
-      o("c6", "altro", FRU, PA(45), UO, CFS(10), A("Latte vaccino", 125, "ml"), A("Miele", 20)),
-      o("c7", "altro", FRU, PA(45), UO, CFS(10), A("Latte vaccino", 125, "ml"), A("Marmellata", 20)),
-      o("c8", "altro", FRU, A("Latte vaccino", 250, "ml"), A("Cereali da colazione", 50))
+      o("c6", "altro", FRU, PA(45), SEC, A("Olio o frutta secca", 10)),
+      o("c7", "altro", FRU, PA(45), UO, CFS(10), A("Latte vaccino", 125, "ml"), A("Miele", 20)),
+      o("c8", "altro", FRU, PA(45), UO, CFS(10), A("Latte vaccino", 125, "ml"), A("Marmellata", 20)),
+      o("c9", "altro", FRU, A("Latte vaccino", 250, "ml"), A("Cereali da colazione", 50))
     ],
     spu: [
       o("s1", "altro", FRU),
-      o("s2", "altro", A("Frutta secca o semi", 10)),
+      o("s2", "altro", A("Semi o frutta secca", 10)),
       o("s3", "altro", YV(125), FRU2),
       o("s4", "altro", YV(125), CC),
       o("s5", "altro", A("Legumi cotti (lupini, edamame)", 75)),
@@ -1345,28 +1347,28 @@ const FP = {
     ],
     pra: [
       o("p1", "legumi", CE(50), PA(65), LE(50)),
-      o("p2", "uova", PA(130), UO),
-      o("p3", "tofu", PA(130), TO),
-      o("p4", "fresco", CE(100), A("Formaggio fresco", 100)),
-      o("p5", "pesce", PT(200), PA(65), PE),
-      o("p6", "burger", PT(200), PA(65), BU),
+      o("p2", "tofu", PA(130), TO),
+      o("p3", "uova", PA(130), UO),
+      o("p4", "burger", PT(200), PA(65), BU),
+      o("p5", "fresco", CE(100), A("Formaggio fresco", 100)),
+      o("p6", "stag", CE(100), FS),
       o("p7", "carneb", PT(400), PA(22), CB),
       o("p8", "carner", PT(400), PA(22), CR),
-      o("p9", "stag", CE(100), FS),
-      o("p10", "ultra", PA(130), UP),
+      o("p9", "ultra", PA(130), UP),
+      o("pe", "pesce", PT(200), PA(65), PE),
       o("pf", "pf", A("Pasto libero", 1, "pasto"))
     ],
     cen: [
       o("d1", "legumi", CE(80), LE(50)),
-      o("d2", "uova", CE(100), UO),
-      o("d3", "tofu", PT(300), TO),
-      o("d4", "fresco", PA(100), A("Formaggio fresco", 100)),
-      o("d5", "pesce", PT(300), PE),
-      o("d6", "burger", CE(80), BU),
+      o("d2", "tofu", PT(300), TO),
+      o("d3", "uova", CE(100), UO),
+      o("d4", "burger", CE(80), BU),
+      o("d5", "fresco", PA(100), A("Formaggio fresco", 100)),
+      o("d6", "stag", CE(80), FS),
       o("d7", "carneb", PT(300), CB),
       o("d8", "carner", PT(200), PA(22), CR),
-      o("d9", "stag", CE(80), FS),
-      o("d10", "ultra", CE(80), UP),
+      o("d9", "ultra", CE(80), UP),
+      o("pe", "pesce", PT(300), PE),
       o("pf", "pf", A("Pasto libero", 1, "pasto"))
     ]
   },
@@ -1487,7 +1489,9 @@ function saveLocalView() {
 function syncActiveWeekToMap() {
   const wk = activeWeekKey();
   S.weeks[wk] = S.weeks[wk] || { m: { d: {} }, p: { d: {} } };
-  S.weeks[wk][S.who] = JSON.parse(JSON.stringify(S.menu[S.who] || { d: {} }));
+  for (const who of ["m", "p"]) {
+    S.weeks[wk][who] = JSON.parse(JSON.stringify(S.menu[who] || { d: {} }));
+  }
 }
 
 // Caricamento iniziale da localStorage
@@ -1527,6 +1531,7 @@ function saveLocal(options = {}) {
     if (syncRemote) {
       localStateRevision++;
       localChangesPending = true;
+      dirtyProfiles.add(S.who);
       queueSupabaseSave();
     }
   } catch (e) {
@@ -1543,6 +1548,7 @@ let localStateRevision = 0;
 let localChangesPending = false;
 let lastLocalSaveCompletedAt = 0;
 const localWriteTimestamps = new Set();
+const dirtyProfiles = new Set();
 
 function getSharedState() {
   syncActiveWeekToMap();
@@ -1580,8 +1586,9 @@ function queueSupabaseSave() {
   clearTimeout(supabaseSaveTimer);
   supabaseSaveTimer = setTimeout(async () => {
     const revision = localStateRevision;
-    const editedWho = S.who;
     const editedWeekKey = activeWeekKey();
+    const editedWhos = dirtyProfiles.size ? [...dirtyProfiles] : [S.who];
+    dirtyProfiles.clear();
     const snapshot = JSON.parse(JSON.stringify(getSharedState()));
     const updatedAt = new Date().toISOString();
     const timestamp = Date.parse(updatedAt);
@@ -1603,10 +1610,11 @@ function queueSupabaseSave() {
 
       merged.weeks = merged.weeks || {};
       merged.weeks[editedWeekKey] = merged.weeks[editedWeekKey] || { m: { d: {} }, p: { d: {} } };
-      merged.weeks[editedWeekKey][editedWho] = snapshot.weeks?.[editedWeekKey]?.[editedWho] || snapshot.menu[editedWho];
-
       merged.menu = merged.menu || { m: { d: {} }, p: { d: {} } };
-      merged.menu[editedWho] = snapshot.menu[editedWho];
+      for (const who of editedWhos) {
+        merged.weeks[editedWeekKey][who] = snapshot.weeks?.[editedWeekKey]?.[who] || snapshot.menu[who];
+        merged.menu[who] = snapshot.menu[who];
+      }
       merged.shop = snapshot.shop;
 
       // Rimuove eventuali chiavi di vista globale legacy (who, weekOffset) dal record condiviso
@@ -1629,6 +1637,7 @@ function queueSupabaseSave() {
       }
     }).catch(error => {
       localWriteTimestamps.delete(timestamp);
+      editedWhos.forEach(who => dirtyProfiles.add(who));
       console.warn("Errore sincronizzazione Supabase", error);
       if (revision === localStateRevision) {
         S.msg = "Sincronizzazione sospesa: dati salvati su questo dispositivo.";
@@ -1771,6 +1780,104 @@ const lab = o => o.i.map(x => `${x[0]} ${x[1]} ${x[2]}`).join(" + ");
 const byId = (l, id) => l.find(o => o.id === id);
 const composerKey = (who, day, meal) => `${who}-${day}-${meal}`;
 
+const isSharedSlot = (day, meal) => {
+  if (meal === "cen" || meal === "col") return true;
+  if ((day === 5 || day === 6) && (meal === "col" || meal === "pra" || meal === "cen")) return true;
+  return false;
+};
+const otherPerson = who => (who === "m" ? "p" : "m");
+const isMealFilled = (dayObj, meal) => !!(
+  dayObj && (
+    dayObj[meal] ||
+    (dayObj.composition?.[meal]?.items && dayObj.composition[meal].items.length > 0)
+  )
+);
+
+function mapOptionBetweenPlans(opId, meal, srcWho, dstWho) {
+  if (!opId) return null;
+  if (opId === "pf") return "pf";
+  const srcPlan = getPlan(srcWho);
+  const dstPlan = getPlan(dstWho);
+  const srcOp = byId(srcPlan.meals[meal], opId);
+  if (!srcOp) return null;
+
+  if (srcOp.k && srcOp.k !== "altro") {
+    const sameCat = dstPlan.meals[meal].find(x => x.k === srcOp.k);
+    if (sameCat) return sameCat.id;
+  }
+  const sameId = dstPlan.meals[meal].find(x => x.id === opId && (srcOp.k === "altro" || x.k === srcOp.k));
+  return sameId ? sameId.id : null;
+}
+
+function adaptCompositionBetweenPlans(srcConfig, meal, srcWho, dstWho) {
+  if (!srcConfig || !Array.isArray(srcConfig.items)) return null;
+  const srcPlan = getPlan(srcWho);
+  const dstPlan = getPlan(dstWho);
+  const mappedBase = srcConfig.base ? mapOptionBetweenPlans(srcConfig.base, meal, srcWho, dstWho) : null;
+
+  const adaptedItems = srcConfig.items.map(item => {
+    const copy = JSON.parse(JSON.stringify(item));
+    const srcTarget = freeTargetForGroup(copy.group, meal, srcWho, srcPlan);
+    const dstTarget = freeTargetForGroup(copy.group, meal, dstWho, dstPlan);
+
+    if ((copy.group === "cereali" || copy.group === "grassi") && srcTarget > 0 && dstTarget > 0 && srcTarget !== dstTarget) {
+      const ratio = dstTarget / srcTarget;
+      const raw = (Number(copy.qty) || 0) * ratio;
+      copy.qty = ["wasa", "gallette", "piadina"].includes(copy.food)
+        ? Number(raw.toFixed(2))
+        : Math.round(raw / 5) * 5;
+    } else if (copy.group === "secondo" && dstWho === "m" && (copy.food === "carne-bianca" || copy.food === "carne-rossa")) {
+      copy.food = "tofu";
+      const meta = FREE_SECOND_EQUIVALENTS.tofu;
+      const p = Number(copy.portions) || 1;
+      copy.key = meta.key;
+      copy.unit = meta.unit;
+      copy.qty = Number((p * meta.qty).toFixed(1));
+    }
+    return copy;
+  });
+
+  return { base: mappedBase, items: adaptedItems };
+}
+
+function mirrorMealToPartner(srcWho, day, meal, hadPartnerBefore) {
+  if (!isSharedSlot(day, meal) || hadPartnerBefore) return;
+  const dstWho = otherPerson(srcWho);
+  const srcDay = dd(srcWho, day);
+  const dstDay = dd(dstWho, day);
+  if (!isMealFilled(srcDay, meal)) return;
+  dirtyProfiles.add(dstWho);
+
+  const srcOpId = srcDay[meal];
+  const srcConfig = srcDay.composition?.[meal];
+
+  if (srcConfig?.items) {
+    const mappedId = srcOpId ? mapOptionBetweenPlans(srcOpId, meal, srcWho, dstWho) : null;
+    if (mappedId) dstDay[meal] = mappedId;
+    else delete dstDay[meal];
+    dstDay.composition = dstDay.composition || {};
+    dstDay.composition[meal] = adaptCompositionBetweenPlans(srcConfig, meal, srcWho, dstWho);
+  } else if (srcOpId) {
+    const mappedId = mapOptionBetweenPlans(srcOpId, meal, srcWho, dstWho);
+    if (mappedId) {
+      dstDay[meal] = mappedId;
+      if (dstDay.composition) {
+        delete dstDay.composition[meal];
+        if (!Object.keys(dstDay.composition).length) delete dstDay.composition;
+      }
+    } else {
+      const srcPlan = getPlan(srcWho);
+      const srcOp = byId(srcPlan.meals[meal], srcOpId);
+      if (srcOp) {
+        delete dstDay[meal];
+        dstDay.composition = dstDay.composition || {};
+        const baseFree = { base: srcOpId, items: proposalItemsToFree(srcOp, meal, srcWho, srcPlan) };
+        dstDay.composition[meal] = adaptCompositionBetweenPlans(baseFree, meal, srcWho, dstWho);
+      }
+    }
+  }
+}
+
 const COMPOSE_CARBS = [
   ["cereali", "Cereali, pasta, riso, orzo, farro o cous cous"],
   ["farina", "Farina"],
@@ -1834,6 +1941,7 @@ const COMPOSE_FRUITS = [
 ];
 const FREE_CEREAL_EQUIVALENTS = {
   cereali: { label: "Cereali/pasta/riso/orzo/farro/cous cous", factor: 1, unit: "g" },
+  "fiocchi-avena": { label: "Fiocchi d'avena", factor: 1, unit: "g" },
   farina: { label: "Farina", factor: 1, unit: "g" },
   pane: { label: "Pane", factor: 1 / 0.77, unit: "g" },
   patate: { label: "Patate", factor: 4, unit: "g" },
@@ -1870,7 +1978,6 @@ const FREE_FAT_EQUIVALENTS = {
   "frutta-secca": { label: "Frutta secca", qty: 15, unit: "g" },
   semi: { label: "Semi", qty: 15, unit: "g" },
   crema: { label: "Crema di frutta secca", qty: 15, unit: "g" },
-  arachidi: { label: "Burro di arachidi", qty: 10, unit: "g" },
   avocado: { label: "Avocado", qty: 50, unit: "g" },
   cocco: { label: "Cocco", qty: 35, unit: "g" }
 };
@@ -1882,9 +1989,9 @@ const FREE_DAIRY_EQUIVALENTS = {
 };
 const COMPOSE_PROTEIN_KEYS = Object.fromEntries(COMPOSE_PROTEINS.map(([id,,,,, key]) => [id, key]));
 const isSecondDairyFood = food => food === "latte" || food === "yogurt";
-const isStarchItem = ([name]) => /^(Cereali \(pasta|Cereali$|Cereali da colazione$|Pane$|Patate$|Crackers\b|Biscotti$|Dolce$|Barretta$)/i.test(name);
+const isStarchItem = ([name]) => /^(Cereali \(pasta|Cereali$|Cereali da colazione$|Fiocchi d'avena$|Pane$|Patate$|Crackers\b|Biscotti$|Dolce$|Barretta$)/i.test(name);
 const isProteinItem = ([name]) => /^(Legumi secchi|Legumi cotti|Tofu|Tempeh|Uova|Burger|Formaggio fresco|Formaggio stagionato|Seitan|Prodotto ultra-processato|Pesce fresco|Carne bianca|Carne rossa)/i.test(name);
-const isFatItem = ([name]) => /^(Frutta secca|Semi|Olio extravergine|Olio o frutta secca|Crema di frutta secca|Burro di arachidi)/i.test(name);
+const isFatItem = ([name]) => /^(Frutta secca|Semi|Olio extravergine|Olio o frutta secca|Crema di frutta secca)/i.test(name);
 const isDairyItem = ([name]) => /^(Latte vaccino|Latte o bevanda vegetale|Latte vegetale|Yogurt bianco|Yogurt greco|Yogurt vegetale)/i.test(name);
 const isFruitItem = ([name]) => /^Frutta fresca/.test(name);
 const composedState = (d, meal) => d.composition && d.composition[meal] || {};
@@ -1895,7 +2002,7 @@ const hasCompositionChanges = state => Object.entries(state).some(([key, value])
 });
 const starchEquivalent = items => items.reduce((sum, item) => {
   const [name, amount] = item;
-  if (/^Cereali \(pasta/i.test(name) || name === "Cereali" || name === "Cereali da colazione") return sum + amount;
+  if (/^Cereali \(pasta/i.test(name) || name === "Cereali" || name === "Cereali da colazione" || /^Fiocchi d'avena/i.test(name)) return sum + amount;
   if (name === "Pane") return sum + amount * 0.77;
   if (name === "Patate") return sum + amount / 4;
   if (/^Crackers\b/.test(name)) return sum + amount * 1.14;
@@ -1937,6 +2044,7 @@ const freeMealTemplate = (meal, who, pl) => {
 
 const cerealFoodFromName = name => {
   if (/^Cereali \(pasta|^Cereali$|^Cereali da colazione/.test(name)) return "cereali";
+  if (/^Fiocchi d'avena/i.test(name)) return "fiocchi-avena";
   if (/^Farina/.test(name)) return "farina";
   if (/^Pane/.test(name)) return "pane";
   if (/^Patate/.test(name)) return "patate";
@@ -1972,7 +2080,7 @@ const proposalItemsToFree = (op, meal, who, pl) => {
       const sharePortions = unit === "porz." ? Number(qty) : 1;
       items.push({ group: "secondo", food, qty: (meta?.qty || qty) * sharePortions, unit: meta?.unit || unit, portions: sharePortions, key: meta?.key || op.k, share: 100 });
     } else if (isFatItem([name])) {
-      const food = /^Olio/.test(name) ? "olio" : /Burro/.test(name) ? "arachidi" : /Crema/.test(name) ? "crema" : /Frutta secca|Semi/.test(name) ? "frutta-secca" : "olio";
+      const food = /^Olio/.test(name) ? "olio" : /Crema/.test(name) ? "crema" : /Frutta secca|Semi/.test(name) ? "frutta-secca" : "olio";
       items.push({ group: "grassi", food, qty: Number(qty), unit: "g", share: 100 });
     } else if (isDairyItem([name])) {
       const food = /Yogurt.*vegetale/.test(name) ? "yogurt-vegetale" : /Yogurt/.test(name) ? "yogurt-vaccino" : /vegetale/.test(name) ? "latte-vegetale" : "latte-vaccino";
@@ -2305,10 +2413,12 @@ function mealComposerLegacy(meal, op, d, who, pl) {
     const dairyAmount = name => op.i.find(([itemName]) => itemName === name)?.[1] || 0;
     const cerealGrams = state.cerealGrams === undefined ? roundUpToTen(originalCereal) : Number(state.cerealGrams);
     const fruitGrams = state.fruitGrams === undefined ? (originalFruit ? Number(originalFruit[1]) : 0) : Number(state.fruitGrams);
-    const peanutButterGrams = state.peanutButterGrams === undefined ? 0 : Number(state.peanutButterGrams);
+    const creamGrams = state.creamGrams === undefined
+      ? op.i.filter(([name]) => /^Crema di frutta secca/.test(name)).reduce((sum, [, amount]) => sum + amount, 0)
+      : Number(state.creamGrams);
     const oilGrams = state.oilGrams === undefined ? 0 : Number(state.oilGrams);
     const nutsGrams = state.nutsGrams === undefined
-      ? op.i.filter(([name]) => /Frutta secca|Crema di frutta secca/.test(name)).reduce((sum, [, amount]) => sum + amount, 0)
+      ? op.i.filter(([name]) => /^(Frutta secca|Olio o frutta secca)/.test(name)).reduce((sum, [, amount]) => sum + amount, 0)
       : Number(state.nutsGrams);
     const honeyGrams = state.honeyGrams === undefined
       ? op.i.find(([name]) => /Miele|marmellata|sciroppo/i.test(name) && /miele/i.test(name))?.[1] || 0
@@ -2339,7 +2449,7 @@ function mealComposerLegacy(meal, op, d, who, pl) {
       ${stepper("Yogurt vegetale", "breakfastYogurtVegetale", dairyValues.breakfastYogurtVegetale, 125, "g", 500)}
       ${stepper("Miele", "honeyGrams", honeyGrams, 10, "g", 100)}
       ${stepper("Marmellata", "jamGrams", jamGrams, 10, "g", 100)}
-      ${stepper("Burro di arachidi", "peanutButterGrams", peanutButterGrams, 10, "g", 100)}
+      ${stepper("Crema di frutta secca", "creamGrams", creamGrams, 10, "g", 100)}
       ${stepper("Olio extravergine", "oilGrams", oilGrams, 10, "g", 100)}
       ${stepper("Frutta secca", "nutsGrams", nutsGrams, 10, "g", 100)}
     </div>`);
@@ -2719,7 +2829,7 @@ function menuView() {
     if (/^Cocco/i.test(name)) return q * (10 / 15);
     if (/^(Frutta secca|Semi|Crema di frutta secca|Noci|Mandorle|Pistacchi)/i.test(name)) return q * (10 / 15);
     if (/^Olio o frutta secca/i.test(name)) return q;
-    if (/^(Olio|Burro di arachidi)/i.test(name)) return q;
+    if (/^Olio/i.test(name)) return q;
     return 0;
   };
 
@@ -3616,6 +3726,7 @@ document.addEventListener("click", async e => {
   else if (a === "pick") {
     const d = dd(S.who, S.day);
     const meal = b.dataset.m;
+    const hadPartnerBefore = isMealFilled(dd(otherPerson(S.who), S.day), meal);
     const pl = getPlan(S.who);
     S.pickerOpen = null;
     S.openMeal = meal;
@@ -3640,11 +3751,13 @@ document.addEventListener("click", async e => {
         if (!Object.keys(d.composition).length) delete d.composition;
       }
     }
+    mirrorMealToPartner(S.who, S.day, meal, hadPartnerBefore);
     saveLocal();
   }
   else if (a === "freeProposal") {
     const d = dd(S.who, S.day);
     const meal = b.dataset.m;
+    const hadPartnerBefore = isMealFilled(dd(otherPerson(S.who), S.day), meal);
     const pl = getPlan(S.who);
     S.pickerOpen = null;
     S.openMeal = meal;
@@ -3666,6 +3779,7 @@ document.addEventListener("click", async e => {
       d.composition = d.composition || {};
       d.composition[meal] = { base: v, items: proposalItemsToFree(op, meal, S.who, pl) };
     }
+    mirrorMealToPartner(S.who, S.day, meal, hadPartnerBefore);
     saveLocal();
   }
   else if (a === "toggleComposer") {
@@ -3702,6 +3816,7 @@ document.addEventListener("click", async e => {
   else if (a === "freeAdd") {
     const d = dd(S.who, S.day);
     const meal = b.dataset.m;
+    const hadPartnerBefore = isMealFilled(dd(otherPerson(S.who), S.day), meal);
     const pl = getPlan(S.who);
     const op = d[meal] && byId(pl.meals[meal], d[meal]);
     d.composition = d.composition || {};
@@ -3755,23 +3870,27 @@ document.addEventListener("click", async e => {
       portions: defaultPortions,
       key: group === "secondo" ? FREE_SECOND_EQUIVALENTS[food]?.key : undefined
     });
+    mirrorMealToPartner(S.who, S.day, meal, hadPartnerBefore);
     saveLocal();
   }
   else if (a === "freeRemove") {
     const d = dd(S.who, S.day);
     const meal = b.dataset.m;
+    const hadPartnerBefore = isMealFilled(dd(otherPerson(S.who), S.day), meal);
     const config = d.composition?.[meal];
     if (config?.items) {
       const itemIndex = Number(b.dataset.index);
       const item = config.items[itemIndex];
       if (!item) return;
       config.items.splice(itemIndex, 1);
+      mirrorMealToPartner(S.who, S.day, meal, hadPartnerBefore);
       saveLocal();
     }
   }
   else if (a === "freeStep") {
     const d = dd(S.who, S.day);
     const meal = b.dataset.m;
+    const hadPartnerBefore = isMealFilled(dd(otherPerson(S.who), S.day), meal);
     const config = d.composition?.[meal];
     if (!config?.items) return;
     const item = config.items[Number(b.dataset.index)];
@@ -3783,6 +3902,7 @@ document.addEventListener("click", async e => {
         const next = Math.max(125, Math.min(150, current + step));
         item.qty = next;
         item.portions = next === 125 ? 0.5 : 1;
+        mirrorMealToPartner(S.who, S.day, meal, hadPartnerBefore);
         saveLocal();
         return;
       }
@@ -3797,6 +3917,7 @@ document.addEventListener("click", async e => {
       const current = Number(item.qty) || 0;
       item.qty = Math.max(0, Number((current + step).toFixed(1)));
     }
+    mirrorMealToPartner(S.who, S.day, meal, hadPartnerBefore);
     saveLocal();
   }
   else if (a === "breakfastStep") {
@@ -3815,7 +3936,7 @@ document.addEventListener("click", async e => {
       breakfastYogurtVegetale: 500,
       honeyGrams: 100,
       jamGrams: 100,
-      peanutButterGrams: 100,
+      creamGrams: 100,
       oilGrams: 100,
       nutsGrams: 100
     };
@@ -3939,6 +4060,8 @@ document.addEventListener("change", e => {
         if (parsed.shop) Object.assign(S.shop, parsed.shop);
         if (parsed.weeks) S.weeks = parsed.weeks;
         if (Number.isInteger(parsed.weekOffset)) S.weekOffset = parsed.weekOffset;
+        dirtyProfiles.add("m");
+        dirtyProfiles.add("p");
         saveLocal();
         S.msg = "Backup dati caricato con successo.";
       } catch {
@@ -3956,6 +4079,7 @@ document.addEventListener("change", e => {
   else if (a === "pick") {
     const d = dd(w, S.day);
     const meal = t.dataset.m;
+    const hadPartnerBefore = isMealFilled(dd(otherPerson(S.who), S.day), meal);
     const pl = getPlan(w);
     if (!t.value) {
       delete d[meal];
@@ -3978,10 +4102,12 @@ document.addEventListener("change", e => {
         if (!Object.keys(d.composition).length) delete d.composition;
       }
     }
+    mirrorMealToPartner(S.who, S.day, meal, hadPartnerBefore);
   }
   else if (a === "freeProposal") {
     const d = dd(w, S.day);
     const meal = t.dataset.m;
+    const hadPartnerBefore = isMealFilled(dd(otherPerson(S.who), S.day), meal);
     const pl = getPlan(w);
     if (!t.value) {
       d.composition = d.composition || {};
@@ -4001,10 +4127,12 @@ document.addEventListener("change", e => {
       d.composition = d.composition || {};
       d.composition[meal] = { base: t.value, items: proposalItemsToFree(op, meal, w, pl) };
     }
+    mirrorMealToPartner(S.who, S.day, meal, hadPartnerBefore);
   }
   else if (a === "freeFood") {
     const d = dd(w, S.day);
     const meal = t.dataset.m;
+    const hadPartnerBefore = isMealFilled(dd(otherPerson(S.who), S.day), meal);
     const config = d.composition?.[meal];
     if (!config?.items) return;
     const item = config.items[Number(t.dataset.index)];
@@ -4040,10 +4168,12 @@ document.addEventListener("change", e => {
     } else if (item.group === "latte-yogurt") {
       item.unit = FREE_DAIRY_EQUIVALENTS[t.value]?.unit || "ml";
     }
+    mirrorMealToPartner(S.who, S.day, meal, hadPartnerBefore);
   }
   else if (a === "freeQty") {
     const d = dd(w, S.day);
     const meal = t.dataset.m;
+    const hadPartnerBefore = isMealFilled(dd(otherPerson(S.who), S.day), meal);
     const config = d.composition?.[meal];
     if (!config?.items) return;
     const item = config.items[Number(t.dataset.index)];
@@ -4059,6 +4189,7 @@ document.addEventListener("change", e => {
     } else {
       item.qty = Math.max(0, value);
     }
+    mirrorMealToPartner(S.who, S.day, meal, hadPartnerBefore);
   }
   else if (a === "compose") {
     const d = dd(w, S.day);
