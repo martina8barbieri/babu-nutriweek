@@ -1301,11 +1301,12 @@ const CRK = q => A("Crackers o taralli", q);
 const o = (id, k, ...i) => ({ id, k, i });
 
 // Pranzi e cene: tutte le combinazioni carboidrato x secondo, uguali per Martina e Francesco (ognuno con le proprie grammature)
+const PL_CARB = q => A("Pasta di legumi", q);
 const MAIN_CARB_QTY = {
-  m: { pra: { ce: 80, pa: 100, pt: 300 }, cen: { ce: 80, pa: 100, pt: 300 } },
-  p: { pra: { ce: 100, pa: 130, pt: 400 }, cen: { ce: 80, pa: 100, pt: 300 } }
+  m: { pra: { ce: 80, pa: 100, pt: 300, pl: 45 }, cen: { ce: 80, pa: 100, pt: 300, pl: 45 } },
+  p: { pra: { ce: 100, pa: 130, pt: 400, pl: 45 }, cen: { ce: 80, pa: 100, pt: 300, pl: 45 } }
 };
-const MAIN_CARB_ITEM = { ce: CE, pa: PA, pt: PT };
+const MAIN_CARB_ITEM = { ce: CE, pa: PA, pt: PT, pl: PL_CARB };
 const MAIN_PROTEINS = [
   ["legumi", A("Legumi pronti", 135)],
   ["tofu", TO],
@@ -1325,7 +1326,7 @@ function buildMainMeals(who, meal) {
   for (const [prot, item] of MAIN_PROTEINS) {
     // il piano di Martina non prevede carne
     if (who === "m" && (prot === "carneb" || prot === "carner")) continue;
-    for (const carb of ["ce", "pa", "pt"]) {
+    for (const carb of ["ce", "pa", "pt", "pl"]) {
       out.push(o(mainMealId(meal, carb, prot), prot, MAIN_CARB_ITEM[carb](MAIN_CARB_QTY[who][meal][carb]), item));
     }
   }
@@ -2114,6 +2115,9 @@ const FREE_SECOND_EQUIVALENTS = {
 const FREE_FAT_EQUIVALENTS = {
   olio: { label: "Olio extravergine", qty: 10, unit: "g" },
   "frutta-secca": { label: "Frutta secca", qty: 15, unit: "g" },
+  noci: { label: "Noci", qty: 15, unit: "g" },
+  mandorle: { label: "Mandorle", qty: 15, unit: "g" },
+  pistacchi: { label: "Pistacchi", qty: 15, unit: "g" },
   semi: { label: "Semi", qty: 15, unit: "g" },
   crema: { label: "Crema di frutta secca", qty: 15, unit: "g" },
   avocado: { label: "Avocado", qty: 50, unit: "g" },
@@ -2127,8 +2131,8 @@ const FREE_DAIRY_EQUIVALENTS = {
 };
 const COMPOSE_PROTEIN_KEYS = Object.fromEntries(COMPOSE_PROTEINS.map(([id,,,,, key]) => [id, key]));
 const isSecondDairyFood = food => food === "latte" || food === "yogurt";
-const isStarchItem = ([name]) => /^(Cereali \(pasta|Cereali$|Cereali da colazione$|Fiocchi d'avena$|Pane$|Patate$|Crackers|Biscotti$|Dolce$|Barretta$)/i.test(name);
-const isProteinItem = ([name]) => /^(Legumi secchi|Legumi cotti|Legumi pronti|Tofu|Tempeh|Soia disidratata|Uova|Burger|Formaggio fresco|Formaggio stagionato|Seitan|Prodotto ultra-processato|Pesce fresco|Carne bianca|Carne rossa)/i.test(name);
+const isStarchItem = ([name]) => /^(Cereali \(pasta|Cereali$|Cereali da colazione$|Fiocchi d'avena$|Farina$|Pane$|Patate$|Crackers\b|Wasa$|Gallette di riso$|Castagne$|Piadina$|Biscotti$|Dolce$|Barretta$)/i.test(name);
+const isProteinItem = ([name]) => /^(Pasta di legumi|Pasta o farina di legumi|Legumi secchi|Legumi cotti|Legumi pronti|Tofu|Tempeh|Soia disidratata|Uova|Albume|Burger|Formaggio fresco|Formaggio stagionato|Seitan|Prodotto ultra-processato|Pesce fresco|Carne bianca|Carne rossa)/i.test(name);
 const isFatItem = ([name]) => /^(Frutta secca|Semi|Olio extravergine|Olio o frutta secca|Crema di frutta secca)/i.test(name);
 const isDairyItem = ([name]) => /^(Latte vaccino|Latte o bevanda vegetale|Latte vegetale|Yogurt bianco|Yogurt greco|Yogurt vegetale)/i.test(name);
 const isFruitItem = ([name]) => /^Frutta fresca/.test(name);
@@ -2140,7 +2144,7 @@ const hasCompositionChanges = state => Object.entries(state).some(([key, value])
 });
 const starchEquivalent = items => items.reduce((sum, item) => {
   const [name, amount] = item;
-  if (/^Cereali \(pasta/i.test(name) || name === "Cereali" || name === "Cereali da colazione" || /^Fiocchi d'avena/i.test(name)) return sum + amount;
+  if (/^Cereali \(pasta/i.test(name) || name === "Cereali" || name === "Cereali da colazione" || /^Fiocchi d'avena/i.test(name) || /^Farina$/i.test(name)) return sum + amount;
   if (name === "Pane") return sum + amount * 0.77;
   if (name === "Patate") return sum + amount / 4;
   if (/^Crackers/.test(name)) return sum + amount * 1.14;
@@ -2196,6 +2200,7 @@ const cerealFoodFromName = name => {
 };
 
 const secondFoodFromName = name => {
+  if (/Pasta di legumi|Pasta o farina di legumi/.test(name)) return "pasta-legumi";
   if (/Legumi secchi/.test(name)) return "legumi-secchi";
   if (/Legumi cotti|Legumi pronti/.test(name)) return "legumi-cotti";
   if (/Soia disidratata/.test(name)) return "soia";
@@ -2475,10 +2480,14 @@ function counts(w, pl) {
         if (op.k && op.k !== "altro") {
           addCount(op.k, 1);
         }
+        let skippedPrimary = false;
         for (const [name, qty, unit] of op.i) {
           const cat = countCategoryFromName(name);
           if (!cat) continue;
-          if (op.k && op.k !== "altro" && cat === op.k) continue;
+          if (!skippedPrimary && op.k && op.k !== "altro" && cat === op.k) {
+            skippedPrimary = true;
+            continue;
+          }
           addCount(cat, countPortionsFromItem(cat, qty, unit, name));
         }
       }
@@ -3450,6 +3459,8 @@ function menuView() {
     if (/^Burger/i.test(name)) return "Burger o polpette vegetali";
     if (/^Cereali da colazione$/i.test(name)) return "Cereali da colazione";
     if (/^Cereali(\s*\(|\/|$)/i.test(name)) return "Cereali (pasta, riso, farro...)";
+    if (/^Farina$/i.test(name)) return "Farina";
+    if (/^Pasta di legumi$/i.test(name)) return "Pasta di legumi";
     if (/^Legumi cotti\s*\(/i.test(name)) return "Legumi cotti (lupini, edamame...)";
     if (/^Legumi (cotti|pronti)$/i.test(name)) return "Legumi pronti";
     if (/^(Tofu|Tempeh|Soia disidratata)/i.test(name)) return "Tofu, tempeh o soia disidratata";
@@ -3586,6 +3597,8 @@ function shopCalc() {
         if (/^Burger/i.test(name)) return "Burger o polpette vegetali";
         if (/^Cereali da colazione$/i.test(name)) return "Cereali da colazione";
         if (/^Cereali(\s*\(|\/|$)/i.test(name)) return "Cereali (pasta, riso, farro...)";
+        if (/^Farina$/i.test(name)) return "Farina";
+        if (/^Pasta di legumi$/i.test(name)) return "Pasta di legumi";
         if (/^Legumi cotti\s*\(/i.test(name)) return "Legumi cotti (lupini, edamame...)";
         if (/^Legumi (cotti|pronti)$/i.test(name)) return "Legumi pronti";
         if (/^(Tofu|Tempeh|Soia disidratata)/i.test(name)) return "Tofu, tempeh o soia disidratata";
@@ -3593,9 +3606,11 @@ function shopCalc() {
         return name;
       };
       const add = a => {
-        if (a[2] === "pasto") return;
-        const k = normalizeShopName(a[0]) + "|" + a[2];
-        out[k] = (out[k] || 0) + a[1];
+        const qty = Number(a[1]) || 0;
+        if (qty <= 0 || a[2] === "pasto") return;
+        const unit = a[2] || "g";
+        const k = normalizeShopName(a[0]) + "|" + unit;
+        out[k] = (out[k] || 0) + qty;
       };
 
       for (const [m] of MEALS) {
@@ -3604,10 +3619,14 @@ function shopCalc() {
         const hasComposed = d.composition?.[m]?.items?.some(x => Number(x.qty) > 0);
         if (op || hasComposed) {
           composedMealItems(op || null, m, d, pl).forEach(add);
-          if (m === "pra" || m === "cen") {
+          if ((m === "pra" || m === "cen") && op?.k !== "pf") {
             add(["Verdura di stagione", 1, "porz."]);
+            add(["Olio extravergine", pl.oil || 15, "g"]);
           }
         }
+      }
+      for (const exItem of (d.ex || [])) {
+        add([exItem.n, exItem.q, exItem.u || "porz."]);
       }
       if (d.cfOn || d.cyc) {
         if (d.cfFruit !== "none") add(["Frutta fresca di stagione", 175, "g"]);
