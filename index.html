@@ -762,6 +762,41 @@
     .meal-copy .meal-guidance { color: var(--design-muted); font-size: .68rem; font-weight: 500; }
     .meal-chevron { flex: none; color: var(--design-muted); transition: transform .18s ease; }
     .meal-card[open] .meal-chevron, .day-extra[open] .extra-summary > span { transform: rotate(180deg); }
+    .meal-shop-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      flex: none;
+      padding: 4px 8px;
+      border: 1px solid var(--design-line, var(--line));
+      border-radius: 999px;
+      background: var(--design-bg, var(--bg));
+      color: var(--design-muted, var(--mut));
+      font-size: .68rem;
+      font-weight: 600;
+      line-height: 1.1;
+      white-space: nowrap;
+      cursor: pointer;
+      transition: background .15s ease, border-color .15s ease, color .15s ease;
+    }
+    .meal-shop-toggle:hover { border-color: var(--acc); }
+    .meal-shop-toggle.is-excluded {
+      border-color: #d7c7a3;
+      background: var(--t3);
+      color: var(--design-ink, var(--fg));
+    }
+    .meal-shop-toggle-pill {
+      padding: 1px 5px;
+      border-radius: 999px;
+      background: rgba(0, 0, 0, .06);
+      font-weight: 700;
+      text-transform: uppercase;
+      font-size: .62rem;
+    }
+    .meal-shop-toggle.is-excluded .meal-shop-toggle-pill {
+      background: var(--acc);
+      color: var(--onacc);
+    }
     .meal-content { display: grid; gap: 8px; padding-top: 12px; }
     .meal-content select { width: 100%; }
     .meal-composer { display: grid; gap: 9px; margin-top: 10px; padding: 12px; border: 1px solid var(--design-line); border-radius: 13px; background: #f6f7f1; }
@@ -994,6 +1029,7 @@
       .mobile-day-heading .clear-day { padding: 7px 8px; font-size: .66rem; white-space: nowrap; }
       .meal-card { order: 0; width: 100%; margin: 0 0 7px !important; padding: 10px 11px !important; border-radius: 15px !important; box-shadow: none !important; }
       .meal-summary { gap: 9px; }
+      .meal-shop-toggle { padding: 3px 7px; font-size: .62rem; }
       .meal-card .ic { width: 28px; height: 28px; flex: none; }
       .meal-card .ic svg { width: 15px; height: 15px; }
       .meal-copy small { font-size: .65rem; }
@@ -3047,10 +3083,15 @@ function menuView() {
       : "";
     const composerIsOpen = S.composerOpen[composerKey(w, S.day, m)];
     const cardIsOpen = S.openMeal === m;
+    const isExcludedFromShop = !!d.noShop?.[m];
     meal += `<details class="card meal-card m-${m}" data-meal-card="${m}" ${cardIsOpen ? "open" : ""}>
       <summary class="meal-summary">
         <span class="ic">${IC[m]}</span>
         <span class="meal-copy"><small>${nm}</small><b>${esc(description)}</b>${mealGuidance ? `<small class="meal-guidance">${mealGuidance}</small>` : ""}</span>
+        <button type="button" class="meal-shop-toggle ${isExcludedFromShop ? "is-excluded" : ""}" data-a="toggleMealShop" data-m="${m}" aria-pressed="${isExcludedFromShop ? "true" : "false"}" title="Escludi dalla lista spesa">
+          <span>Escludi spesa</span>
+          <span class="meal-shop-toggle-pill">${isExcludedFromShop ? "Sì" : "No"}</span>
+        </button>
         <span class="meal-chevron" aria-hidden="true">⌄</span>
       </summary>
       <div class="meal-content">
@@ -3137,6 +3178,7 @@ function shopCalc() {
       };
 
       for (const [m] of MEALS) {
+        if (d.noShop?.[m]) continue;
         const op = d[m] && byId(pl.meals[m], d[m]);
         const hasComposed = d.composition?.[m]?.items?.some(x => Number(x.qty) > 0);
         if (op || hasComposed) {
@@ -3470,6 +3512,23 @@ document.addEventListener("click", async e => {
   if (extraSummary) {
     e.preventDefault();
     S.extraOpen = !S.extraOpen;
+    render();
+    return;
+  }
+  const shopBtn = e.target.closest('[data-a="toggleMealShop"]');
+  if (shopBtn) {
+    e.preventDefault();
+    e.stopPropagation();
+    const d = dd(S.who, S.day);
+    const meal = shopBtn.dataset.m;
+    d.noShop = d.noShop || {};
+    if (d.noShop[meal]) {
+      delete d.noShop[meal];
+      if (!Object.keys(d.noShop).length) delete d.noShop;
+    } else {
+      d.noShop[meal] = true;
+    }
+    saveLocal();
     render();
     return;
   }
