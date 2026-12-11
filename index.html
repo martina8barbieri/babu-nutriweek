@@ -1393,6 +1393,8 @@ const S = {
   composerOpen: {},
   pickerOpen: null,
   openMeal: null,
+  freqOpen: false,
+  extraOpen: false,
   authenticated: false,
   authLoading: true,
   hasSession: false,
@@ -1481,6 +1483,7 @@ let realtimeChannel = null;
 let authGeneration = 0;
 let localStateRevision = 0;
 let localChangesPending = false;
+let lastLocalSaveCompletedAt = 0;
 const localWriteTimestamps = new Set();
 
 function getSharedState() {
@@ -1561,6 +1564,7 @@ function queueSupabaseSave() {
         }, { onConflict: "id" });
 
       if (error) throw error;
+      lastLocalSaveCompletedAt = Date.now();
       if (revision === localStateRevision) {
         localChangesPending = false;
         S.msg = "Dati condivisi aggiornati tra i dispositivi 🌿";
@@ -1617,6 +1621,7 @@ async function initSupabaseSync() {
         return;
       }
       if (localChangesPending) return;
+      if (Date.now() - lastLocalSaveCompletedAt < 1200) return;
       applySharedState(payload.new.data);
       render();
     })
@@ -2997,7 +3002,7 @@ function menuView() {
       <small>${note}</small>
     </article>`;
   };
-  const frequency = `<details class="frequency-card">
+  const frequency = `<details class="frequency-card" ${S.freqOpen ? "open" : ""}>
     <summary class="frequency-summary">
       <span class="frequency-heading">
         <span class="frequency-icon" aria-hidden="true">♧</span>
@@ -3041,7 +3046,7 @@ function menuView() {
       ? `Verdure ½ piatto · olio ${pl.oil || 15} g`
       : "";
     const composerIsOpen = S.composerOpen[composerKey(w, S.day, m)];
-    const cardIsOpen = composerIsOpen || S.openMeal === m;
+    const cardIsOpen = S.openMeal === m;
     meal += `<details class="card meal-card m-${m}" data-meal-card="${m}" ${cardIsOpen ? "open" : ""}>
       <summary class="meal-summary">
         <span class="ic">${IC[m]}</span>
@@ -3066,7 +3071,7 @@ function menuView() {
   // Extra del giorno
   const dr = S.draft || {};
   const ex = d.ex || [];
-  meal += `<details class="act ex day-extra">
+  meal += `<details class="act ex day-extra" ${S.extraOpen ? "open" : ""}>
     <summary class="extra-summary"><b>＋ Extra del giorno</b><span aria-hidden="true">⌄</span></summary>
     <div class="extra-content">
       ${ex.map((x, i) => `
@@ -3367,6 +3372,7 @@ function shopView() {
 }
 
 function render() {
+  const prevScrollY = window.scrollY;
   const app = document.getElementById("app");
   if (!S.authenticated) {
     app.innerHTML = `
@@ -3446,17 +3452,42 @@ function render() {
       </div>
     </div>
   `;
+  if (prevScrollY > 0) {
+    window.scrollTo(0, prevScrollY);
+  }
 }
 
 // Gestione Click
 document.addEventListener("click", async e => {
+  const freqSummary = e.target.closest(".frequency-summary");
+  if (freqSummary) {
+    e.preventDefault();
+    S.freqOpen = !S.freqOpen;
+    render();
+    return;
+  }
+  const extraSummary = e.target.closest(".extra-summary");
+  if (extraSummary) {
+    e.preventDefault();
+    S.extraOpen = !S.extraOpen;
+    render();
+    return;
+  }
   const summary = e.target.closest(".meal-summary");
   if (summary) {
+    e.preventDefault();
     const card = summary.closest("[data-meal-card]");
     if (card) {
       const m = card.dataset.mealCard;
-      S.openMeal = card.hasAttribute("open") ? null : m;
+      const willOpen = S.openMeal !== m;
+      S.openMeal = willOpen ? m : null;
+      S.pickerOpen = null;
+      if (!willOpen) {
+        delete S.composerOpen[composerKey(S.who, S.day, m)];
+      }
+      render();
     }
+    return;
   }
   const b = e.target.closest("[data-a]");
   if (!b && S.pickerOpen && !e.target.closest(".meal-picker")) {
@@ -3557,8 +3588,10 @@ document.addEventListener("click", async e => {
     saveLocal();
   }
   else if (a === "toggleComposer") {
-    const key = composerKey(S.who, S.day, b.dataset.m);
+    const m = b.dataset.m;
+    const key = composerKey(S.who, S.day, m);
     S.composerOpen[key] = !S.composerOpen[key];
+    if (S.composerOpen[key]) S.openMeal = m;
   }
   else if (a === "resetComposer") {
     const d = dd(S.who, S.day);
