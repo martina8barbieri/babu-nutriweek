@@ -768,7 +768,7 @@
     .composer-heading { display: grid; gap: 3px; }
     .composer-heading b { color: var(--design-ink); font-size: .85rem; }
     .composer-heading small, .composer-protein small, .composer-amount { color: var(--design-muted); font-size: .72rem; line-height: 1.4; }
-    .meal-composer label { display: grid; gap: 5px; color: var(--design-ink); font-size: .78rem; font-weight: 700; }
+    .meal-composer label, .meal-composer .picker-field { display: grid; gap: 5px; color: var(--design-ink); font-size: .78rem; font-weight: 700; }
     .meal-composer select { width: 100%; }
     .meal-composer input[type="text"] { width: 100%; border: 1px solid var(--design-line); border-radius: 10px; background: var(--design-card); color: var(--design-ink); }
     .composer-protein { display: grid; gap: 8px; }
@@ -1392,6 +1392,7 @@ const S = {
   draft: null,
   composerOpen: {},
   pickerOpen: null,
+  openMeal: null,
   authenticated: false,
   authLoading: true,
   hasSession: false,
@@ -2404,7 +2405,7 @@ function mealComposer(meal, op, d, who, pl) {
   let html = `<div class="meal-composer">
     <div class="composer-heading"><b>Configuratore del pasto</b><small>Proposta del piano o composizione libera</small></div>
     <div class="composer-mode">
-      <label>Scegli una proposta del piano
+      <div class="picker-field"><span class="picker-label">Scegli una proposta del piano</span>
         ${renderMealPicker(
           `freeProposal-${who}-${S.day}-${meal}`,
           "freeProposal",
@@ -2425,7 +2426,7 @@ function mealComposer(meal, op, d, who, pl) {
             }))
           ].sort((a, b) => a.label.localeCompare(b.label, "it", { sensitivity: "base" }))
         )}
-      </label>
+      </div>
       <button type="button" class="btn" data-a="freeZero" data-m="${meal}">Componi da zero</button>
       ${config.base ? `<button type="button" class="btn" data-a="freeReset" data-m="${meal}">Ripristina proposta del piano</button>` : ""}
     </div>`;
@@ -2938,7 +2939,8 @@ function menuView() {
       ? `Verdure ½ piatto · olio ${pl.oil || 15} g`
       : "";
     const composerIsOpen = S.composerOpen[composerKey(w, S.day, m)];
-    meal += `<details class="card meal-card m-${m}" ${composerIsOpen ? "open" : ""}>
+    const cardIsOpen = composerIsOpen || S.openMeal === m;
+    meal += `<details class="card meal-card m-${m}" data-meal-card="${m}" ${cardIsOpen ? "open" : ""}>
       <summary class="meal-summary">
         <span class="ic">${IC[m]}</span>
         <span class="meal-copy"><small>${nm}</small><b>${esc(description)}</b>${mealGuidance ? `<small class="meal-guidance">${mealGuidance}</small>` : ""}</span>
@@ -3346,6 +3348,14 @@ function render() {
 
 // Gestione Click
 document.addEventListener("click", async e => {
+  const summary = e.target.closest(".meal-summary");
+  if (summary) {
+    const card = summary.closest("[data-meal-card]");
+    if (card) {
+      const m = card.dataset.mealCard;
+      S.openMeal = card.hasAttribute("open") ? null : m;
+    }
+  }
   const b = e.target.closest("[data-a]");
   if (!b && S.pickerOpen && !e.target.closest(".meal-picker")) {
     S.pickerOpen = null;
@@ -3374,17 +3384,19 @@ document.addEventListener("click", async e => {
   }
   if (!S.authenticated) return;
 
-  if (a === "tab") { S.tab = v; }
-  else if (a === "who") { S.who = v; saveLocal(); }
+  if (a === "tab") { S.tab = v; S.openMeal = null; S.pickerOpen = null; }
+  else if (a === "who") { S.who = v; S.openMeal = null; S.pickerOpen = null; saveLocal(); }
   else if (a === "weekprev") { changeWeek(-1); }
   else if (a === "weeknext") { changeWeek(1); }
-  else if (a === "day") { S.day = +v; }
+  else if (a === "day") { S.day = +v; S.openMeal = null; S.pickerOpen = null; }
   else if (a === "clearday") {
     delete S.menu[S.who].d[S.day];
     saveLocal();
   }
   else if (a === "togglePicker") {
     const id = b.dataset.picker;
+    const card = b.closest("[data-meal-card]");
+    if (card) S.openMeal = card.dataset.mealCard;
     S.pickerOpen = S.pickerOpen === id ? null : id;
   }
   else if (a === "pick") {
@@ -3392,6 +3404,7 @@ document.addEventListener("click", async e => {
     const meal = b.dataset.m;
     const pl = getPlan(S.who);
     S.pickerOpen = null;
+    S.openMeal = meal;
     if (!v) {
       delete d[meal];
       if (d.composition) {
@@ -3420,6 +3433,7 @@ document.addEventListener("click", async e => {
     const meal = b.dataset.m;
     const pl = getPlan(S.who);
     S.pickerOpen = null;
+    S.openMeal = meal;
     if (!v) {
       d.composition = d.composition || {};
       d.composition[meal] = { base: null, items: [] };
