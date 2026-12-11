@@ -2355,15 +2355,15 @@ function piadinasUsed(who, exceptDay, exceptMeal) {
 }
 
 function countCategoryFromName(name) {
-  const n = String(name || "").toLowerCase();
-  if (/soia disidratata|tofu|tempeh/.test(n)) return "tofu";
+  const n = String(name || "").toLowerCase().replace(/-/g, " ");
+  if (/soia|tofu|tempeh/.test(n)) return "tofu";
   if (/legum|lupin|edamame|ceci|lenticchie|fagioli|piselli/.test(n)) return "legumi";
   if (/uov|albume/.test(n)) return "uova";
   if (/burger|polpett/.test(n)) return "burger";
-  if (/formaggio fresco|ricotta|mozzarella|stracchino|fiocchi di latte|philadelphia|robiola|crescenza|feta/.test(n)) return "fresco";
-  if (/formaggio stagionato|parmigiano|grana|pecorino|groviera|emmental/.test(n)) return "stag";
+  if (/formaggio fresco|^fresco$|ricotta|mozzarella|stracchino|fiocchi di latte|philadelphia|robiola|crescenza|feta/.test(n)) return "fresco";
+  if (/formaggio stagionato|^stagionato$|parmigiano|grana|pecorino|groviera|emmental/.test(n)) return "stag";
   if (/seitan/.test(n)) return "seitan";
-  if (/ultra-processat|affettat|prosciutto|bresaola|fesa|wurstel|bastoncini/.test(n)) return "ultra";
+  if (/ultra processat|^ultra$|affettat|prosciutto|bresaola|fesa|wurstel|bastoncini/.test(n)) return "ultra";
   if (/pesce|salmone|tonno|merluzzo|merluzzi|orata|branzino|sgombro|gamber|calamar|polpo|platessa/.test(n)) return "pesce";
   if (/carne bianca|pollo|tacchino|coniglio/.test(n)) return "carneb";
   if (/carne rossa|manzo|vitello|maiale|bovino/.test(n)) return "carner";
@@ -2375,18 +2375,20 @@ function countCategoryFromName(name) {
   return null;
 }
 
-function countPortionsFromItem(key, qty, unit) {
+function countPortionsFromItem(key, qty, unit, foodHint = "") {
   const q = Number(qty) || 0;
   if (q <= 0) return 0;
   if (unit === "porz.") return q;
   if (key === "piadina") return unit === "pz" ? q : q / 100;
   if (key === "uova") return unit === "pz" ? q / 2 : q / 275;
   if (key === "legumi") {
-    if (q === 22) return 0.5;
-    if (q === 50 || q === 75) return 0.5;
-    return q >= 90 ? q / 135 : q / 45;
+    const f = String(foodHint || "").toLowerCase();
+    if (/tostat/.test(f)) return q / 45;
+    if (/secch|pasta/.test(f)) return q / 45;
+    if (/cott|pront/.test(f)) return q / 135;
+    return q > 50 ? q / 135 : q / 45;
   }
-  if (key === "tofu") return q <= 50 ? q / 35 : q / 95;
+  if (key === "tofu") return /soia/.test(foodHint) && q <= 50 ? q / 35 : q / 95;
   if (key === "seitan") return q / 95;
   if (key === "burger") return q / 100;
   if (key === "fresco") return q / 105;
@@ -2417,25 +2419,28 @@ function counts(w, pl) {
     for (const [m] of MEALS) {
       const op = d[m] && byId(pl.meals[m], d[m]);
       const config = d.composition?.[m];
+      const hasConfigItems = Array.isArray(config?.items) && config.items.length > 0;
 
-      if (!op && !config?.items) continue;
+      if (!op && !hasConfigItems) continue;
 
-      if (op?.k === "pf") {
+      if (op?.k === "pf" && !hasConfigItems) {
         addCount("pf", 1);
-        if (!config?.items) continue;
+        continue;
       }
 
-      if (config?.items) {
+      if (hasConfigItems) {
         for (const item of config.items) {
           const qty = Number(item.qty) || 0;
           if (qty <= 0) continue;
 
           if (item.group === "secondo") {
+            if (isSecondDairyFood(item.food)) continue;
             const meta = FREE_SECOND_EQUIVALENTS[item.food];
             const key = meta?.key || item.key || countCategoryFromName(item.food);
-            const portions = item.portions !== undefined && item.portions !== null && !Number.isNaN(Number(item.portions))
+            const hasValidPortions = item.portions !== undefined && item.portions !== null && !Number.isNaN(Number(item.portions)) && Number(item.portions) > 0;
+            const portions = hasValidPortions
               ? Number(item.portions)
-              : countPortionsFromItem(key, qty, item.unit || meta?.unit || "g");
+              : countPortionsFromItem(key, qty, item.unit || meta?.unit || "g", item.food);
             addCount(key, portions);
           } else if (item.group === "cereali") {
             if (item.food === "piadina") {
@@ -2443,7 +2448,7 @@ function counts(w, pl) {
             }
           } else {
             const cat = countCategoryFromName(item.food);
-            if (cat) addCount(cat, countPortionsFromItem(cat, qty, item.unit || "g"));
+            if (cat) addCount(cat, countPortionsFromItem(cat, qty, item.unit || "g", item.food));
           }
         }
       } else if (op) {
@@ -2454,7 +2459,7 @@ function counts(w, pl) {
           const cat = countCategoryFromName(name);
           if (!cat) continue;
           if (op.k && op.k !== "altro" && cat === op.k) continue;
-          addCount(cat, countPortionsFromItem(cat, qty, unit));
+          addCount(cat, countPortionsFromItem(cat, qty, unit, name));
         }
       }
     }
@@ -2464,7 +2469,7 @@ function counts(w, pl) {
       if (q <= 0) continue;
       const cat = countCategoryFromName(exItem.n || "");
       if (cat) {
-        addCount(cat, countPortionsFromItem(cat, q, exItem.u || "porz."));
+        addCount(cat, countPortionsFromItem(cat, q, exItem.u || "porz.", exItem.n || ""));
       }
     }
   }
