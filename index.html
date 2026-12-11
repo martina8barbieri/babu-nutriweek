@@ -1733,6 +1733,22 @@ function queueSupabaseSave() {
   }, 350);
 }
 
+async function refreshSharedStateFromServer() {
+  if (!supabaseClient || !S.authenticated || localChangesPending) return;
+  try {
+    const { data, error } = await supabaseClient
+      .from("app_state")
+      .select("data")
+      .eq("id", "shared")
+      .maybeSingle();
+    if (error || !data?.data || localChangesPending) return;
+    applySharedState(data.data);
+    render();
+  } catch (error) {
+    console.warn("Errore aggiornamento dati dal server", error);
+  }
+}
+
 async function initSupabaseSync() {
   const { data, error } = await supabaseClient
     .from("app_state")
@@ -1778,7 +1794,11 @@ async function initSupabaseSync() {
       applySharedState(payload.new.data);
       render();
     })
-    .subscribe();
+    .subscribe(status => {
+      if (status === "SUBSCRIBED" && S.authenticated) {
+        void refreshSharedStateFromServer();
+      }
+    });
 }
 
 async function handleAuthChange(event, session) {
@@ -2107,7 +2127,7 @@ const FREE_DAIRY_EQUIVALENTS = {
 };
 const COMPOSE_PROTEIN_KEYS = Object.fromEntries(COMPOSE_PROTEINS.map(([id,,,,, key]) => [id, key]));
 const isSecondDairyFood = food => food === "latte" || food === "yogurt";
-const isStarchItem = ([name]) => /^(Cereali \(pasta|Cereali$|Cereali da colazione$|Fiocchi d'avena$|Pane$|Patate$|Crackers\b|Biscotti$|Dolce$|Barretta$)/i.test(name);
+const isStarchItem = ([name]) => /^(Cereali \(pasta|Cereali$|Cereali da colazione$|Fiocchi d'avena$|Pane$|Patate$|Crackers|Biscotti$|Dolce$|Barretta$)/i.test(name);
 const isProteinItem = ([name]) => /^(Legumi secchi|Legumi cotti|Legumi pronti|Tofu|Tempeh|Soia disidratata|Uova|Burger|Formaggio fresco|Formaggio stagionato|Seitan|Prodotto ultra-processato|Pesce fresco|Carne bianca|Carne rossa)/i.test(name);
 const isFatItem = ([name]) => /^(Frutta secca|Semi|Olio extravergine|Olio o frutta secca|Crema di frutta secca)/i.test(name);
 const isDairyItem = ([name]) => /^(Latte vaccino|Latte o bevanda vegetale|Latte vegetale|Yogurt bianco|Yogurt greco|Yogurt vegetale)/i.test(name);
@@ -2123,7 +2143,7 @@ const starchEquivalent = items => items.reduce((sum, item) => {
   if (/^Cereali \(pasta/i.test(name) || name === "Cereali" || name === "Cereali da colazione" || /^Fiocchi d'avena/i.test(name)) return sum + amount;
   if (name === "Pane") return sum + amount * 0.77;
   if (name === "Patate") return sum + amount / 4;
-  if (/^Crackers\b/.test(name)) return sum + amount * 1.14;
+  if (/^Crackers/.test(name)) return sum + amount * 1.14;
   if (name === "Biscotti" || name === "Dolce") return sum + amount;
   if (name === "Barretta") return sum + amount / 2;
   return sum;
@@ -4092,73 +4112,40 @@ document.addEventListener("click", async e => {
     const meal = b.dataset.m;
     const hadPartnerBefore = isMealOwned(otherPerson(S.who), S.day, meal);
     const pl = getPlan(S.who);
-    const op = d[meal] && byId(pl.meals[meal], d[meal]);
-    d.composition = d.composition || {};
-    d.composition[meal] = op
-      ? { base: op.id, items: proposalItemsToFree(op, meal, S.who, pl) }
-      : { base: null, items: [] };
-    mirrorMealToPartner(S.who, S.day, meal, hadPartnerBefore);
-    saveLocal();
+    const config = d.composition?.[meal];
+    if (config?.base) {
+      d[meal] = config.base;
+      const op = byId(pl.meals[meal], config.base);
+      d.composition[meal] = { base: config.base, items: proposalItemsToFree(op, meal, S.who, pl) };
+      mirrorMealToPartner(S.who, S.day, meal, hadPartnerBefore);
+      saveLocal();
+    }
   }
   else if (a === "freeAdd") {
     const d = dd(S.who, S.day);
     const meal = b.dataset.m;
     const hadPartnerBefore = isMealOwned(otherPerson(S.who), S.day, meal);
+    const group = b.dataset.group;
     const pl = getPlan(S.who);
     const op = d[meal] && byId(pl.meals[meal], d[meal]);
-    d.composition = d.composition || {};
-    const config = d.composition[meal]?.items ? d.composition[meal] : migrateFreeConfig(d, meal, op, S.who, pl);
-    delete d[meal];
-    config.base = null;
-    const group = b.dataset.group;
-    const catalog = FREE_CATALOG_LABELS[group] || {};
-    const food = Object.keys(catalog)[0];
-    const meta = catalog[food] || {};
-    const existingInGroup = config.items.filter(x => x.group === group);
-    let defaultQty = 0;
-    let defaultPortions = undefined;
-    if (group === "verdura") {
-      defaultQty = 1;
-    } else if (existingInGroup.length === 0) {
-      const target = freeTargetForGroup(group, meal, S.who, pl);
-      if (group === "secondo") {
-        if (isSecondDairyFood(food)) {
-          defaultPortions = 0.5;
-          defaultQty = 125;
-        } else {
-          defaultPortions = target || 1;
-          defaultQty = (FREE_SECOND_EQUIVALENTS[food]?.qty || 95) * defaultPortions;
-        }
-      } else if (group === "cereali") {
-        if (food === "pane") defaultQty = Number((target / 0.77).toFixed(1));
-        else if (food === "patate") defaultQty = Number((target / 0.25).toFixed(1));
-        else if (food === "crackers") defaultQty = Number((target / 1.14).toFixed(1));
-        else if (food === "wasa") defaultQty = Number((target / 50).toFixed(1));
-        else if (food === "gallette") defaultQty = Number((target / 10).toFixed(1));
-        else if (food === "castagne") defaultQty = Number((target / 0.5).toFixed(1));
-        else if (food === "piadina") defaultQty = Number((target / 100).toFixed(2));
-        else defaultQty = target;
-      } else {
-        defaultQty = target;
-      }
-    } else if (group === "secondo") {
-      if (isSecondDairyFood(food)) {
-        defaultPortions = 0.5;
-        defaultQty = 125;
-      } else {
-        defaultPortions = 0.5;
-        defaultQty = (FREE_SECOND_EQUIVALENTS[food]?.qty || 95) * 0.5;
-      }
+    const config = freeConfig(d, meal, op || null, S.who, pl);
+    const defaults = {
+      cereali: { group, food: "cereali", qty: freeTargetForGroup("cereali", meal, S.who, pl), unit: "g" },
+      secondo: { group, food: "tofu", qty: 95, portions: 1, key: "tofu", unit: "g" },
+      grassi: { group, food: "olio", qty: 10, unit: "g" },
+      "latte-yogurt": { group, food: "latte-vaccino", qty: 125, unit: "ml" },
+      "miele-marmellata": { group, food: "miele", qty: 10, unit: "g" },
+      frutta: { group, food: "stagione", qty: 175, unit: "g" },
+      verdura: { group, food: "stagione", qty: 1, unit: "porz." }
+    };
+    const nextItem = JSON.parse(JSON.stringify(defaults[group]));
+    if (nextItem.group === "secondo" && (meal === "spu" || meal === "mer")) {
+      const meta = FREE_SECOND_EQUIVALENTS[nextItem.food];
+      nextItem.portions = 0.5;
+      nextItem.qty = Number((0.5 * (meta?.qty || 95)).toFixed(1));
     }
-    config.items.push({
-      group,
-      food,
-      qty: defaultQty,
-      unit: meta.unit || "g",
-      share: 100,
-      portions: defaultPortions,
-      key: group === "secondo" ? FREE_SECOND_EQUIVALENTS[food]?.key : undefined
-    });
+    config.items.push(nextItem);
+    delete d[meal];
     mirrorMealToPartner(S.who, S.day, meal, hadPartnerBefore);
     saveLocal();
   }
@@ -4166,135 +4153,130 @@ document.addEventListener("click", async e => {
     const d = dd(S.who, S.day);
     const meal = b.dataset.m;
     const hadPartnerBefore = isMealOwned(otherPerson(S.who), S.day, meal);
-    const config = d.composition?.[meal];
-    if (config?.items) {
-      const itemIndex = Number(b.dataset.index);
-      const item = config.items[itemIndex];
-      if (!item) return;
-      config.items.splice(itemIndex, 1);
-      delete d[meal];
-      config.base = null;
-      mirrorMealToPartner(S.who, S.day, meal, hadPartnerBefore);
-      saveLocal();
-    }
+    const index = Number(b.dataset.index);
+    const pl = getPlan(S.who);
+    const op = d[meal] && byId(pl.meals[meal], d[meal]);
+    const config = freeConfig(d, meal, op || null, S.who, pl);
+    config.items.splice(index, 1);
+    delete d[meal];
+    mirrorMealToPartner(S.who, S.day, meal, hadPartnerBefore);
+    saveLocal();
   }
   else if (a === "freeStep") {
     const d = dd(S.who, S.day);
     const meal = b.dataset.m;
     const hadPartnerBefore = isMealOwned(otherPerson(S.who), S.day, meal);
-    const config = d.composition?.[meal];
-    if (!config?.items) return;
-    const item = config.items[Number(b.dataset.index)];
-    if (!item || b.dataset.group !== item.group) return;
-    const step = Number(b.dataset.step) || 0;
-    delete d[meal];
-    config.base = null;
-    if (item.group === "secondo") {
-      if (isSecondDairyFood(item.food)) {
-        const current = Number(item.qty) || 150;
-        const next = Math.max(125, Math.min(150, current + step));
-        item.qty = next;
-        item.portions = next === 125 ? 0.5 : 1;
-        mirrorMealToPartner(S.who, S.day, meal, hadPartnerBefore);
-        saveLocal();
-        return;
+    const group = b.dataset.group;
+    const index = Number(b.dataset.index);
+    const step = Number(b.dataset.step);
+    const pl = getPlan(S.who);
+    const op = d[meal] && byId(pl.meals[meal], d[meal]);
+    const config = freeConfig(d, meal, op || null, S.who, pl);
+    const item = config.items[index];
+    if (item) {
+      if (group === "secondo" && isSecondDairyFood(item.food)) {
+        item.qty = step > 0 ? 150 : 125;
+        item.portions = item.qty === 150 ? 1 : 0.5;
+      } else if (group === "secondo") {
+        const meta = FREE_SECOND_EQUIVALENTS[item.food];
+        const nextPortions = Math.max(0, Number(((Number(item.portions) || 0) + step).toFixed(2)));
+        item.portions = nextPortions;
+        item.qty = Number((nextPortions * (meta?.qty || 95)).toFixed(1));
+      } else {
+        item.qty = Math.max(0, Number(((Number(item.qty) || 0) + step).toFixed(2)));
       }
-      const current = Number(item.portions) || 0;
-      const next = Math.max(0, Math.round((current + step) * 4) / 4);
-      item.portions = next;
-      const meta = FREE_SECOND_EQUIVALENTS[item.food];
-      item.qty = (meta?.qty || 95) * next;
-    } else if (item.group === "verdura") {
-      item.qty = 1;
-    } else {
-      const current = Number(item.qty) || 0;
-      item.qty = Math.max(0, Number((current + step).toFixed(1)));
+      delete d[meal];
+      mirrorMealToPartner(S.who, S.day, meal, hadPartnerBefore);
+      saveLocal();
+    }
+  }
+  else if (a === "breakfastStep") {
+    const d = dd(S.who, S.day);
+    const meal = b.dataset.m;
+    const hadPartnerBefore = isMealOwned(otherPerson(S.who), S.day, meal);
+    const group = b.dataset.group;
+    const current = Number(b.dataset.current) || 0;
+    const step = Number(b.dataset.step) || 0;
+    d.composition = d.composition || {};
+    d.composition[meal] = d.composition[meal] || {};
+    const nextValue = Math.max(0, current + step);
+    d.composition[meal][group] = nextValue;
+    if (group === "breakfastMilkVaccino" || group === "breakfastYogurtVaccino" || group === "breakfastMilkVegetale" || group === "breakfastYogurtVegetale") {
+      if (nextValue > 0) {
+        ["breakfastMilkVaccino", "breakfastYogurtVaccino", "breakfastMilkVegetale", "breakfastYogurtVegetale"].forEach(other => {
+          if (other !== group) d.composition[meal][other] = 0;
+        });
+      }
+    }
+    if (!hasCompositionChanges(d.composition[meal])) {
+      delete d.composition[meal];
+      if (!Object.keys(d.composition).length) delete d.composition;
     }
     mirrorMealToPartner(S.who, S.day, meal, hadPartnerBefore);
     saveLocal();
   }
-  else if (a === "breakfastStep") {
-    const d = dd(S.who, S.day);
-    d.composition = d.composition || {};
-    const meal = b.dataset.m;
-    const state = d.composition[meal] || (d.composition[meal] = {});
-    const group = b.dataset.group;
-    const step = Number(b.dataset.step) || 0;
-    const limits = {
-      cerealGrams: 250,
-      fruitGrams: 600,
-      breakfastMilkVaccino: 500,
-      breakfastYogurtVaccino: 500,
-      breakfastMilkVegetale: 500,
-      breakfastYogurtVegetale: 500,
-      honeyGrams: 100,
-      jamGrams: 100,
-      creamGrams: 100,
-      oilGrams: 100,
-      nutsGrams: 100
-    };
-    const current = state[group] !== undefined ? Number(state[group]) : Number(b.dataset.current) || 0;
-    const next = Math.max(0, Math.min(limits[group] || 250, current + step));
-    if (next === 0) delete state[group];
-    else state[group] = next;
-    if (group === "sweetAmount") {
-      if (b.dataset.sweet) state.sweetType = b.dataset.sweet;
-    }
-    if (!Object.keys(state).length) delete d.composition[meal];
-    if (!Object.keys(d.composition).length) delete d.composition;
-    saveLocal();
-  }
-  else if (a === "resetweek") {
-    S.confirmResetWeek = true;
-  }
-  else if (a === "resetweekcancel") {
-    S.confirmResetWeek = false;
-  }
+  else if (a === "resetweek") { S.confirmResetWeek = true; }
+  else if (a === "resetweekcancel") { S.confirmResetWeek = false; }
   else if (a === "resetweekconfirm") {
-    S.confirmResetWeek = false;
-    for (let dayIdx = 0; dayIdx < 7; dayIdx++) {
-      const prevDay = S.menu[S.who].d[dayIdx] || {};
-      const hadPartnerBefore = Object.fromEntries(
-        MEALS.map(([m]) => [m, isMealOwned(otherPerson(S.who), dayIdx, m)])
+    const prevDays = S.menu[S.who].d || {};
+    const hadPartnerBefore = {};
+    for (let i = 0; i < 7; i++) {
+      hadPartnerBefore[i] = Object.fromEntries(
+        MEALS.map(([m]) => [m, isMealOwned(otherPerson(S.who), i, m)])
       );
-      delete S.menu[S.who].d[dayIdx];
+    }
+    S.menu[S.who].d = {};
+    S.confirmResetWeek = false;
+    for (let i = 0; i < 7; i++) {
       for (const [m] of MEALS) {
-        if (isMealFilled(prevDay, m)) {
-          mirrorMealToPartner(S.who, dayIdx, m, hadPartnerBefore[m]);
+        if (isMealFilled(prevDays[i], m)) {
+          mirrorMealToPartner(S.who, i, m, hadPartnerBefore[i][m]);
         }
       }
     }
-    S.menu[S.who].d = {};
     saveLocal();
   }
-  else if (a === "kmp" || a === "kmm") {
+  else if (a === "kmm") {
     const d = dd(S.who, S.day);
-    d.run = Math.max(0, Math.min(20, (d.run || 0) + (a === "kmp" ? 1 : -1)));
-    if (!d.run) delete d.run;
+    d.run = Math.max(0, (d.run || 0) - 1);
     saveLocal();
   }
-  else if (a === "cfcp" || a === "cfcm") {
+  else if (a === "kmp") {
     const d = dd(S.who, S.day);
-    d.cfCereals = d.cfCereals || {};
+    d.run = (d.run || 0) + 1;
+    saveLocal();
+  }
+  else if (a === "cfcm") {
+    const d = dd(S.who, S.day);
     const id = b.dataset.k;
-    const n = d.cfCereals[id] || 0;
-    d.cfCereals[id] = Math.max(0, Math.min(10, n + (a === "cfcp" ? 1 : -1)));
-    if (d.cfCereals[id] === 0) delete d.cfCereals[id];
+    d.cfCereals = d.cfCereals || {};
+    d.cfCereals[id] = Math.max(0, (d.cfCereals[id] || 0) - 1);
+    saveLocal();
+  }
+  else if (a === "cfcp") {
+    const d = dd(S.who, S.day);
+    const id = b.dataset.k;
+    d.cfCereals = d.cfCereals || {};
+    d.cfCereals[id] = Math.min(10, (d.cfCereals[id] || 0) + 1);
     saveLocal();
   }
   else if (a === "exadd") {
     const n = document.getElementById("exn").value.trim();
-    if (!n) return;
-    const d = dd(S.who, S.day);
-    const G = i => document.getElementById(i).value;
-    (d.ex = d.ex || []).push({ n, m: G("exm"), q: Number(G("exq")) || 1, u: G("exu") });
-    S.draft = null;
-    saveLocal();
+    const q = +document.getElementById("exq").value;
+    const m = document.getElementById("exm").value;
+    const u = document.getElementById("exu").value;
+    if (n && q > 0 && m && u) {
+      const d = dd(S.who, S.day);
+      (d.ex = d.ex || []).push({ n, m, q, u });
+      S.draft = null;
+      saveLocal();
+    } else {
+      alert("Inserisci nome, momento, quantità e unità di misura.");
+    }
   }
   else if (a === "exdel") {
     const d = dd(S.who, S.day);
-    (d.ex || []).splice(+v, 1);
-    if (d.ex && !d.ex.length) delete d.ex;
+    d.ex.splice(+v, 1);
     saveLocal();
   }
   else if (a === "have") {
@@ -4307,22 +4289,269 @@ document.addEventListener("click", async e => {
   }
   else if (a === "pdfopen") {
     await openPlanPdf(v);
+    return;
   }
   else if (a === "pdfdelete") {
     await deletePlanPdf(v);
+    return;
   }
   else if (a === "export") {
-    const payload = JSON.stringify({ menu: S.menu, shop: S.shop, weeks: S.weeks, weekOffset: S.weekOffset });
-    const blob = new Blob([payload], { type: "application/json" });
+    syncActiveWeekToMap();
+    const blob = new Blob([JSON.stringify({ menu: S.menu, shop: S.shop, weeks: S.weeks }, null, 2)], { type: "application/json" });
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
     link.download = `babu-nutriweek-${iso(new Date())}.json`;
-    document.body.appendChild(link);
     link.click();
-    link.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
-    S.msg = "Backup dati scaricato.";
+    URL.revokeObjectURL(url);
+    return;
+  }
+
+  render();
+});
+
+// Gestione Cambi su Input e Select
+document.addEventListener("change", async e => {
+  const el = e.target;
+  const a = el.dataset.a;
+  if (!a || !S.authenticated) return;
+  const v = el.dataset.v;
+
+  if (a === "pick") {
+    const d = dd(S.who, S.day);
+    const meal = el.dataset.m;
+    const hadPartnerBefore = isMealOwned(otherPerson(S.who), S.day, meal);
+    const pl = getPlan(S.who);
+    S.openMeal = meal;
+    if (!el.value) {
+      delete d[meal];
+      if (d.composition) {
+        delete d.composition[meal];
+        if (!Object.keys(d.composition).length) delete d.composition;
+      }
+    } else if (el.value.startsWith("saved:")) {
+      const idx = Number(el.value.slice(6));
+      const saved = savedComposedMeals(S.who, meal, pl)[idx];
+      if (saved) {
+        delete d[meal];
+        d.composition = d.composition || {};
+        d.composition[meal] = { base: null, items: JSON.parse(JSON.stringify(saved.items)) };
+      }
+    } else {
+      d[meal] = el.value;
+      if (d.composition) {
+        delete d.composition[meal];
+        if (!Object.keys(d.composition).length) delete d.composition;
+      }
+    }
+    mirrorMealToPartner(S.who, S.day, meal, hadPartnerBefore);
+    saveLocal();
+  }
+  else if (a === "freeProposal") {
+    const d = dd(S.who, S.day);
+    const meal = el.dataset.m;
+    const hadPartnerBefore = isMealOwned(otherPerson(S.who), S.day, meal);
+    const pl = getPlan(S.who);
+    S.openMeal = meal;
+    if (!el.value) {
+      d.composition = d.composition || {};
+      d.composition[meal] = { base: null, items: [] };
+      delete d[meal];
+    } else if (el.value.startsWith("saved:")) {
+      const idx = Number(el.value.slice(6));
+      const saved = savedComposedMeals(S.who, meal, pl)[idx];
+      if (saved) {
+        delete d[meal];
+        d.composition = d.composition || {};
+        d.composition[meal] = { base: null, items: JSON.parse(JSON.stringify(saved.items)) };
+      }
+    } else {
+      d[meal] = el.value;
+      const op = byId(pl.meals[meal], el.value);
+      d.composition = d.composition || {};
+      d.composition[meal] = { base: el.value, items: proposalItemsToFree(op, meal, S.who, pl) };
+    }
+    mirrorMealToPartner(S.who, S.day, meal, hadPartnerBefore);
+    saveLocal();
+  }
+  else if (a === "freeFood") {
+    const d = dd(S.who, S.day);
+    const meal = el.dataset.m;
+    const hadPartnerBefore = isMealOwned(otherPerson(S.who), S.day, meal);
+    const group = el.dataset.group;
+    const index = Number(el.dataset.index);
+    const pl = getPlan(S.who);
+    const op = d[meal] && byId(pl.meals[meal], d[meal]);
+    const config = freeConfig(d, meal, op || null, S.who, pl);
+    const item = config.items[index];
+    if (item) {
+      item.food = el.value;
+      if (group === "cereali") {
+        const meta = FREE_CEREAL_EQUIVALENTS[el.value];
+        const target = freeTargetForGroup("cereali", meal, S.who, pl);
+        item.qty = Number((target * meta.factor).toFixed(1));
+        item.unit = meta.unit;
+      } else if (group === "secondo") {
+        const meta = FREE_SECOND_EQUIVALENTS[el.value];
+        if (isSecondDairyFood(el.value)) {
+          item.portions = 1;
+          item.qty = 150;
+          item.unit = meta.unit;
+          item.key = meta.key;
+        } else {
+          const portions = item.portions || (meal === "spu" || meal === "mer" ? 0.5 : 1);
+          item.portions = portions;
+          item.qty = Number((portions * meta.qty).toFixed(1));
+          item.unit = meta.unit;
+          item.key = meta.key;
+        }
+      } else if (group === "grassi") {
+        const meta = FREE_FAT_EQUIVALENTS[el.value];
+        item.qty = meta.qty;
+        item.unit = "g";
+      } else if (group === "latte-yogurt") {
+        const meta = FREE_DAIRY_EQUIVALENTS[el.value];
+        item.qty = 125;
+        item.unit = meta.unit;
+      }
+      delete d[meal];
+      mirrorMealToPartner(S.who, S.day, meal, hadPartnerBefore);
+      saveLocal();
+    }
+  }
+  else if (a === "freeAmount") {
+    const d = dd(S.who, S.day);
+    const meal = el.dataset.m;
+    const hadPartnerBefore = isMealOwned(otherPerson(S.who), S.day, meal);
+    const group = el.dataset.group;
+    const index = Number(el.dataset.index);
+    const pl = getPlan(S.who);
+    const op = d[meal] && byId(pl.meals[meal], d[meal]);
+    const config = freeConfig(d, meal, op || null, S.who, pl);
+    const item = config.items[index];
+    if (item) {
+      const value = Math.max(0, Number(el.value) || 0);
+      if (group === "secondo") {
+        const meta = FREE_SECOND_EQUIVALENTS[item.food];
+        if (isSecondDairyFood(item.food)) {
+          item.qty = value === 125 ? 125 : 150;
+          item.portions = item.qty === 150 ? 1 : 0.5;
+        } else {
+          item.portions = value;
+          item.qty = Number((value * (meta?.qty || 95)).toFixed(1));
+        }
+      } else {
+        item.qty = value;
+      }
+      delete d[meal];
+      mirrorMealToPartner(S.who, S.day, meal, hadPartnerBefore);
+      saveLocal();
+    }
+  }
+  else if (a === "compose") {
+    const d = dd(S.who, S.day);
+    const meal = el.dataset.m;
+    const hadPartnerBefore = isMealOwned(otherPerson(S.who), S.day, meal);
+    const group = el.dataset.group;
+    d.composition = d.composition || {};
+    d.composition[meal] = d.composition[meal] || {};
+    const value = el.type === "number" ? Math.max(0, Number(el.value) || 0) : el.value;
+    if (group === "veg" ? !value.trim() : (value === "piano" || value === "")) {
+      delete d.composition[meal][group];
+      if (group === "protein2") delete d.composition[meal].protein1Fraction;
+    } else {
+      d.composition[meal][group] = value;
+      if (group === "protein2" && !d.composition[meal].protein1Fraction) {
+        d.composition[meal].protein1Fraction = 0.5;
+      }
+    }
+    if (!hasCompositionChanges(d.composition[meal])) {
+      delete d.composition[meal];
+      if (!Object.keys(d.composition).length) delete d.composition;
+    }
+    mirrorMealToPartner(S.who, S.day, meal, hadPartnerBefore);
+    saveLocal();
+  }
+  else if (a === "cf") {
+    const d = dd(S.who, S.day);
+    d.cfOn = el.checked;
+    if (el.checked && !d.cf) {
+      d.cf = getPlan(S.who).cf[0].id;
+    }
+    if (el.checked && !d.cfFruit) d.cfFruit = "frutta-fresca";
+    if (el.checked && !d.cfNuts) d.cfNuts = S.who === "m" ? "frutta-secca-10" : "frutta-secca-15";
+    saveLocal();
+  }
+  else if (a === "cfquick") {
+    const d = dd(S.who, S.day);
+    d.cfQuick = el.checked;
+    d.cfSecond = "";
+    saveLocal();
+  }
+  else if (a === "pickcf") {
+    const d = dd(S.who, S.day);
+    d[el.dataset.k] = el.value;
+    saveLocal();
+  }
+  else if (a === "cyc") {
+    const d = dd(S.who, S.day);
+    d.cyc = el.checked;
+    if (el.checked && !d.cfFruit) d.cfFruit = "frutta-fresca";
+    if (el.checked && !d.cfNuts) d.cfNuts = S.who === "m" ? "frutta-secca-10" : "frutta-secca-15";
+    saveLocal();
+  }
+  else if (a === "x") {
+    const d = dd(S.who, S.day);
+    d[el.dataset.k] = el.checked;
+    saveLocal();
+  }
+  else if (a === "sfrom") {
+    S.shop.from = el.value;
+    saveLocal();
+  }
+  else if (a === "sn") {
+    S.shop.n = Math.min(14, Math.max(1, +el.value || 1));
+    saveLocal();
+  }
+  else if (a === "done") {
+    if (el.checked) {
+      if (!S.shop.done.includes(v)) S.shop.done.push(v);
+    } else {
+      S.shop.done = S.shop.done.filter(x => x !== v);
+    }
+    saveLocal();
+  }
+  else if (a === "pdfupload") {
+    const file = el.files?.[0];
+    el.value = "";
+    if (file) await savePlanPdf(file);
+    return;
+  }
+  else if (a === "import") {
+    const file = el.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = ev => {
+      try {
+        const imported = JSON.parse(ev.target.result);
+        if (imported.weeks) S.weeks = imported.weeks;
+        if (imported.menu) S.menu = imported.menu;
+        if (imported.shop) Object.assign(S.shop, imported.shop);
+        if (S.weeks[activeWeekKey()]) {
+          S.menu = {
+            m: JSON.parse(JSON.stringify(S.weeks[activeWeekKey()].m || { d: {} })),
+            p: JSON.parse(JSON.stringify(S.weeks[activeWeekKey()].p || { d: {} }))
+          };
+        }
+        saveLocal();
+        S.msg = "Backup caricato correttamente 🌿";
+        render();
+      } catch (err) {
+        alert("Il file selezionato non è un backup valido.");
+      }
+    };
+    reader.readAsText(file);
+    return;
   }
 
   render();
@@ -4331,299 +4560,42 @@ document.addEventListener("click", async e => {
 document.addEventListener("submit", async e => {
   if (e.target.id !== "login-form") return;
   e.preventDefault();
-  if (!supabaseClient || S.authLoading) return;
-
-  const form = new FormData(e.target);
-  const email = String(form.get("username") || "").trim();
-  const password = String(form.get("password") || "");
-  S.authLoading = true;
+  const form = e.target;
+  const email = form.elements.username.value.trim();
+  const password = form.elements.password.value;
   S.authError = "";
+  S.authLoading = true;
   render();
-
   try {
     const { error } = await supabaseClient.auth.signInWithPassword({ email, password });
-    if (error) throw error;
+    if (error) {
+      S.authLoading = false;
+      S.authError = "Email o password non corretti.";
+      render();
+    }
   } catch (error) {
-    console.warn("Errore accesso", error);
+    console.warn("Errore login", error);
     S.authLoading = false;
-    S.authError = "Credenziali non valide oppure accesso non configurato.";
+    S.authError = "Accesso non riuscito. Controlla la connessione e riprova.";
     render();
   }
 });
 
-// Gestione Change (Select e Checkbox)
-document.addEventListener("change", e => {
-  if (!S.authenticated) return;
-  const t = e.target;
-  const a = t.dataset.a;
-  if (!a) return;
-  const w = S.who;
-
-  if (a === "import") {
-    const file = t.files && t.files[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      try {
-        const parsed = JSON.parse(String(reader.result || ""));
-        if (parsed.menu) S.menu = parsed.menu;
-        if (parsed.shop) Object.assign(S.shop, parsed.shop);
-        if (parsed.weeks) S.weeks = parsed.weeks;
-        if (Number.isInteger(parsed.weekOffset)) S.weekOffset = parsed.weekOffset;
-        Object.values(S.weeks || {}).forEach(migrateMealIds);
-        migrateMealIds(S.menu);
-        dirtyProfiles.add("m");
-        dirtyProfiles.add("p");
-        saveLocal();
-        S.msg = "Backup dati caricato con successo.";
-      } catch {
-        alert("File di backup non valido.");
-        return;
-      }
-      render();
-    };
-    reader.readAsText(file);
+// Risincronizza dal server quando l'app torna attiva o il browser torna online
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible" && S.authenticated) {
+    void refreshSharedStateFromServer();
   }
-  else if (a === "pdfupload") {
-    const file = t.files && t.files[0];
-    if (file) void savePlanPdf(file);
+});
+window.addEventListener("online", () => {
+  if (S.authenticated) {
+    void refreshSharedStateFromServer();
   }
-  else if (a === "pick") {
-    const d = dd(w, S.day);
-    const meal = t.dataset.m;
-    const hadPartnerBefore = isMealOwned(otherPerson(S.who), S.day, meal);
-    const pl = getPlan(w);
-    if (!t.value) {
-      delete d[meal];
-      if (d.composition) {
-        delete d.composition[meal];
-        if (!Object.keys(d.composition).length) delete d.composition;
-      }
-    } else if (t.value.startsWith("saved:")) {
-      const idx = Number(t.value.slice(6));
-      const saved = savedComposedMeals(w, meal, pl)[idx];
-      if (saved) {
-        delete d[meal];
-        d.composition = d.composition || {};
-        d.composition[meal] = { base: null, items: JSON.parse(JSON.stringify(saved.items)) };
-      }
-    } else {
-      d[meal] = t.value;
-      if (d.composition) {
-        delete d.composition[meal];
-        if (!Object.keys(d.composition).length) delete d.composition;
-      }
-    }
-    mirrorMealToPartner(S.who, S.day, meal, hadPartnerBefore);
-  }
-  else if (a === "freeProposal") {
-    const d = dd(w, S.day);
-    const meal = t.dataset.m;
-    const hadPartnerBefore = isMealOwned(otherPerson(S.who), S.day, meal);
-    const pl = getPlan(w);
-    if (!t.value) {
-      d.composition = d.composition || {};
-      d.composition[meal] = { base: null, items: [] };
-      delete d[meal];
-    } else if (t.value.startsWith("saved:")) {
-      const idx = Number(t.value.slice(6));
-      const saved = savedComposedMeals(w, meal, pl)[idx];
-      if (saved) {
-        delete d[meal];
-        d.composition = d.composition || {};
-        d.composition[meal] = { base: null, items: JSON.parse(JSON.stringify(saved.items)) };
-      }
-    } else {
-      d[meal] = t.value;
-      const op = byId(pl.meals[meal], t.value);
-      d.composition = d.composition || {};
-      d.composition[meal] = { base: t.value, items: proposalItemsToFree(op, meal, w, pl) };
-    }
-    mirrorMealToPartner(S.who, S.day, meal, hadPartnerBefore);
-  }
-  else if (a === "freeFood") {
-    const d = dd(w, S.day);
-    const meal = t.dataset.m;
-    const hadPartnerBefore = isMealOwned(otherPerson(S.who), S.day, meal);
-    const config = d.composition?.[meal];
-    if (!config?.items) return;
-    const item = config.items[Number(t.dataset.index)];
-    if (!item || t.dataset.group !== item.group) return;
-    delete d[meal];
-    config.base = null;
-    item.food = t.value;
-    const pl = getPlan(w);
-    const itemsInGroup = config.items.filter(x => x.group === item.group);
-    if (item.group === "secondo") {
-      const meta = FREE_SECOND_EQUIVALENTS[t.value];
-      item.key = meta?.key || "altro";
-      item.unit = meta?.unit || "g";
-      if (isSecondDairyFood(t.value)) {
-        item.qty = Number(item.portions) >= 1 ? 150 : 125;
-        item.portions = item.qty === 150 ? 1 : 0.5;
-      } else {
-        const p = Number(item.portions) || 1;
-        item.portions = p;
-        item.qty = Number((p * (meta?.qty || 95)).toFixed(1));
-      }
-    } else if (item.group === "cereali") {
-      item.unit = ["wasa", "gallette", "piadina"].includes(t.value) ? (t.value === "wasa" ? "fette" : "pz") : "g";
-      if (itemsInGroup.length === 1) {
-        const target = freeTargetForGroup("cereali", meal, w, pl);
-        if (t.value === "pane") item.qty = Number((target / 0.77).toFixed(1));
-        else if (t.value === "patate") item.qty = Number((target / 0.25).toFixed(1));
-        else if (t.value === "crackers") item.qty = Number((target / 1.14).toFixed(1));
-        else if (t.value === "wasa") item.qty = Number((target / 50).toFixed(1));
-        else if (t.value === "gallette") item.qty = Number((target / 10).toFixed(1));
-        else if (t.value === "castagne") item.qty = Number((target / 0.5).toFixed(1));
-        else if (t.value === "piadina") item.qty = Number((target / 100).toFixed(2));
-        else item.qty = target;
-      }
-    } else if (item.group === "latte-yogurt") {
-      item.unit = FREE_DAIRY_EQUIVALENTS[t.value]?.unit || "ml";
-    }
-    mirrorMealToPartner(S.who, S.day, meal, hadPartnerBefore);
-  }
-  else if (a === "freeQty") {
-    const d = dd(w, S.day);
-    const meal = t.dataset.m;
-    const hadPartnerBefore = isMealOwned(otherPerson(S.who), S.day, meal);
-    const config = d.composition?.[meal];
-    if (!config?.items) return;
-    const item = config.items[Number(t.dataset.index)];
-    if (!item || t.dataset.group !== item.group) return;
-    delete d[meal];
-    config.base = null;
-    const value = Number(t.value) || 0;
-    if (t.dataset.field === "portions") {
-      item.portions = Math.max(0, value);
-      const meta = FREE_SECOND_EQUIVALENTS[item.food];
-      item.qty = (meta?.qty || 95) * item.portions;
-    } else if (t.dataset.field === "share") {
-      item.share = Math.max(0, Math.min(100, value));
-      freeSplitItems(config, meal, w, getPlan(w));
-    } else {
-      item.qty = Math.max(0, value);
-    }
-    mirrorMealToPartner(S.who, S.day, meal, hadPartnerBefore);
-  }
-  else if (a === "compose") {
-    const d = dd(w, S.day);
-    d.composition = d.composition || {};
-    const meal = t.dataset.m;
-    const state = d.composition[meal] || (d.composition[meal] = {});
-    const group = t.dataset.group;
-    if (group === "protein1") {
-      state.protein1 = t.value;
-      if (state.protein2 === t.value) {
-        delete state.protein2;
-        delete state.protein1Fraction;
-      } else if (state.protein2) {
-        state.protein1Fraction = Math.min(0.75, Number(state.protein1Fraction) || 0.5);
-      } else {
-        delete state.protein1Fraction;
-      }
-    } else if (group === "protein2") {
-      if (t.value) {
-        state.protein1 = state.protein1 || "piano";
-        state.protein2 = t.value;
-        if (!state.protein1Fraction || state.protein1Fraction >= 1) state.protein1Fraction = 0.5;
-      } else {
-        delete state.protein2;
-        delete state.protein1Fraction;
-      }
-    } else if (group === "protein1Fraction") {
-      state.protein1Fraction = Math.max(0.25, Math.min(0.75, Number(t.value) || 0.5));
-    } else if (t.value === "piano" || t.value === "none") {
-      delete state[group];
-    } else {
-      state[group] = t.value;
-    }
-    if (!Object.keys(state).length) delete d.composition[meal];
-    if (!Object.keys(d.composition).length) delete d.composition;
-  }
-  else if (a === "cf") {
-    const d = dd(w, S.day);
-    d.cfOn = t.checked;
-    if (t.checked) {
-      d.cfFruit = d.cfFruit || "frutta-fresca";
-      d.cfCereals = d.cfCereals || {};
-      d.cfSecond = d.cfSecond || (w === "m" ? "m-s1-polvere" : "p-s15-polvere");
-    }
-    if (!t.checked && !d.cyc) {
-      delete d.cf;
-      delete d.cfFruit;
-      delete d.cfCereals;
-      delete d.cfNuts;
-      delete d.cfSecond;
-      delete d.cfQuick;
-    }
-  }
-  else if (a === "cyc") {
-    const d = dd(w, S.day);
-    d.cyc = t.checked;
-    if (t.checked) {
-      d.cfFruit = d.cfFruit || "frutta-fresca";
-      d.cfCereals = d.cfCereals || {};
-      d.cfSecond = d.cfSecond || (w === "m" ? "m-s1-polvere" : "p-s15-polvere");
-    }
-    if (!t.checked && !d.cfOn) {
-      delete d.cf;
-      delete d.cfFruit;
-      delete d.cfCereals;
-      delete d.cfNuts;
-      delete d.cfSecond;
-      delete d.cfQuick;
-    }
-  }
-  else if (a === "cfquick") {
-    const d = dd(w, S.day);
-    d.cfQuick = t.checked;
-    d.cfCereals = {};
-    d.cfSecond = w === "m"
-      ? (t.checked ? "m-s05-polvere" : "m-s1-polvere")
-      : (t.checked ? "p-s1-polvere" : "p-s15-polvere");
-    delete d.cfNuts;
-  }
-  else if (a === "x") {
-    const d = dd(w, S.day);
-    if (t.checked) d[t.dataset.k] = true;
-    else delete d[t.dataset.k];
-  }
-  else if (a === "pickcf") {
-    const d = dd(w, S.day);
-    if (t.dataset.k) {
-      if (t.value) d[t.dataset.k] = t.value;
-      else delete d[t.dataset.k];
-    } else {
-      d.cf = t.value;
-    }
-  }
-  else if (a === "sfrom" && t.value) {
-    S.shop.from = t.value;
-  }
-  else if (a === "sn") {
-    S.shop.n = Math.max(1, Math.min(14, +t.value || 1));
-  }
-  else if (a === "done") {
-    const v = t.dataset.v;
-    S.shop.done = t.checked
-      ? [...new Set([...S.shop.done, v])]
-      : S.shop.done.filter(x => x !== v);
-  }
-
-  saveLocal();
-  render();
 });
 
+// Avvio
 render();
 initSupabaseAuth();
-
-if ("serviceWorker" in navigator) {
-  navigator.serviceWorker.register("./sw.js", { scope: "./" }).catch(error => {
-    console.warn("Errore registrazione service worker", error);
-  });
-}
 </script>
 </body>
 </html>
