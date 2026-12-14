@@ -991,6 +991,40 @@
     .shop-view .btn:not(.danger) { background: var(--design-lime); color: var(--design-ink); }
     .shop-view .shop-side { align-self: stretch; }
     .shop-view .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .shop-manual-form {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 88px 86px auto;
+      gap: 8px;
+      margin-bottom: 14px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--design-line);
+    }
+    .shop-manual-form input,
+    .shop-manual-form select {
+      border: 1px solid var(--design-line);
+      border-radius: 10px;
+      background: #f7f8f2;
+      color: var(--design-ink);
+      padding: 8px 10px;
+      font-size: .88rem;
+    }
+    .shop-manual-form .btn {
+      padding: 8px 14px;
+      border-radius: 10px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    @media (max-width: 560px) {
+      .shop-manual-form {
+        grid-template-columns: 1fr 1fr;
+      }
+      .shop-manual-form input[type="text"] {
+        grid-column: 1 / -1;
+      }
+      .shop-manual-form .btn {
+        grid-column: 1 / -1;
+      }
+    }
     .shop-backup-actions { display: grid; gap: 8px; }
     .shop-backup-actions .btn { width: 100%; }
     .shop-backup-actions input[type="file"] { width: 100%; border: 1px solid var(--design-line); border-radius: 10px; background: var(--design-card); color: var(--design-ink); font-size: .78rem; }
@@ -1529,7 +1563,7 @@ const S = {
   weeks: {},
   tab: "menu",
   menu: { m: { d: {} }, p: { d: {} } },
-  shop: { from: iso(new Date()), n: 3, have: [], done: [] },
+  shop: { from: iso(new Date()), n: 3, have: [], done: [], manual: [] },
   planPdfs: [],
   msg: "Salvataggio automatico attivo su questo dispositivo 🌿",
   draft: null,
@@ -1552,7 +1586,6 @@ function loadLocalView() {
     if (!raw) return;
     const view = JSON.parse(raw);
     if (view.who === "m" || view.who === "p") S.who = view.who;
-    if (Number.isInteger(view.weekOffset)) S.weekOffset = view.weekOffset;
   } catch (e) {
     console.warn("Errore lettura preferenze vista locali", e);
   }
@@ -1561,12 +1594,29 @@ function loadLocalView() {
 function saveLocalView() {
   try {
     localStorage.setItem(LOCAL_VIEW_KEY, JSON.stringify({
-      who: S.who,
-      weekOffset: S.weekOffset
+      who: S.who
     }));
   } catch (e) {
     console.warn("Errore salvataggio preferenze vista locali", e);
   }
+}
+
+function resetToToday() {
+  const todayIdx = (new Date().getDay() + 6) % 7;
+  const changed = S.weekOffset !== 0 || S.day !== todayIdx;
+  if (!changed) return;
+  syncActiveWeekToMap();
+  S.weekOffset = 0;
+  S.day = todayIdx;
+  S.openMeal = null;
+  S.pickerOpen = null;
+  const wk = activeWeekKey();
+  S.menu = S.weeks[wk]
+    ? {
+        m: JSON.parse(JSON.stringify(S.weeks[wk].m || { d: {} })),
+        p: JSON.parse(JSON.stringify(S.weeks[wk].p || { d: {} }))
+      }
+    : { m: { d: {} }, p: { d: {} } };
 }
 
 function syncActiveWeekToMap() {
@@ -1585,7 +1635,7 @@ function loadLocal() {
     if (!raw) return;
     const data = JSON.parse(raw);
     if (data.weeks) S.weeks = data.weeks;
-    if (data.shop) Object.assign(S.shop, data.shop);
+    if (data.shop) { Object.assign(S.shop, data.shop); if (!Array.isArray(S.shop.manual)) S.shop.manual = []; }
     const wk = activeWeekKey();
     if (S.weeks[wk]) {
       S.menu = {
@@ -1646,7 +1696,7 @@ function getSharedState() {
 
 function applySharedState(data) {
   if (!data) return;
-  if (data.shop) Object.assign(S.shop, data.shop);
+  if (data.shop) { Object.assign(S.shop, data.shop); if (!Array.isArray(S.shop.manual)) S.shop.manual = []; }
   if (data.weeks) S.weeks = data.weeks;
 
   const wk = activeWeekKey();
@@ -1822,7 +1872,7 @@ async function handleAuthChange(event, session) {
       }
       S.who = "m";
       S.menu = { m: { d: {} }, p: { d: {} } };
-      S.shop = { from: iso(new Date()), n: 3, have: [], done: [] };
+      S.shop = { from: iso(new Date()), n: 3, have: [], done: [], manual: [] };
       S.weekOffset = 0;
       S.weeks = {};
     }
@@ -3669,7 +3719,17 @@ function shopCalc() {
       }
     }
   }
-  return { out, days };
+  const manualKeys = new Set();
+  for (const item of (S.shop.manual || [])) {
+    const name = String(item.n || "").trim();
+    if (!name) continue;
+    const unit = item.u || "pz";
+    const qty = Number(item.q) || 0;
+    const k = name + "|" + unit;
+    out[k] = (out[k] || 0) + (qty > 0 ? qty : 1);
+    manualKeys.add(k);
+  }
+  return { out, days, manualKeys };
 }
 
 const PDF_DB_NAME = "babu-nutriweek-pdfs";
@@ -3768,8 +3828,9 @@ async function deletePlanPdf(id) {
 }
 
 function shopView() {
-  const { out, days } = shopCalc();
+  const { out, days, manualKeys } = shopCalc();
   const s = S.shop;
+  const sd = S.shopDraft || {};
 
   let h = `<div class="shop-view"><div class="card shop-setup">
     <h3>Quando vado a fare la spesa</h3>
@@ -3797,14 +3858,23 @@ function shopView() {
 
   h += `<div class="card shop-list ${hv.length ? "shop-list-with-home" : ""}">
     <h3>Da comprare</h3>
+    <div class="shop-manual-form">
+      <input id="shop-add-n" type="text" placeholder="Aggiungi alimento o oggetto..." value="${esc(sd.n || "")}">
+      <input id="shop-add-q" type="number" min="0" step="any" placeholder="Qtà" value="${esc(sd.q || "")}">
+      <select id="shop-add-u" aria-label="Unità di misura">
+        ${["pz", "g", "ml", "conf."].map(u => `<option value="${u}" ${(sd.u || "pz") === u ? "selected" : ""}>${u}</option>`).join("")}
+      </select>
+      <button type="button" class="btn" data-a="shopadd">＋ Aggiungi</button>
+    </div>
     ${vis.length ? vis.map(k => `
       <div class="row ${s.done.includes(k) ? "d" : ""}">
         <input type="checkbox" data-a="done" data-v="${esc(k)}" ${s.done.includes(k) ? "checked" : ""}>
         <span class="n">${esc(k.split("|")[0])}</span>
         <span class="q">${esc(fq(k, out[k]))}</span>
+        ${manualKeys.has(k) ? `<button type="button" class="btn" data-a="shopdel" data-v="${esc(k)}" title="Rimuovi articolo manuale">✕</button>` : ""}
         <button type="button" class="btn" data-a="have" data-v="${esc(k.split("|")[0])}">Ce l’ho</button>
       </div>
-    `).join("") : `<div class="det">Ancora niente in lista 🌱<br>Scegli i pasti nel menù e la spesa si compila da sola.</div>`}
+    `).join("") : `<div class="det">Ancora niente in lista 🌱<br>Scegli i pasti nel menù o aggiungi un articolo qui sopra.</div>`}
   </div>`;
 
   h += `<div class="card plan-pdfs">
@@ -3894,6 +3964,13 @@ function render() {
       q: g("exq").value,
       m: g("exm").value,
       u: g("exu").value
+    };
+  }
+  if (g("shop-add-n")) {
+    S.shopDraft = {
+      n: g("shop-add-n").value,
+      q: g("shop-add-q").value,
+      u: g("shop-add-u").value
     };
   }
 
@@ -4298,6 +4375,35 @@ document.addEventListener("click", async e => {
     d.ex.splice(+v, 1);
     saveLocal();
   }
+  else if (a === "shopadd") {
+    const nEl = document.getElementById("shop-add-n");
+    const qEl = document.getElementById("shop-add-q");
+    const uEl = document.getElementById("shop-add-u");
+    const n = nEl ? nEl.value.trim() : "";
+    const rawQ = qEl ? +qEl.value : 0;
+    const q = rawQ > 0 ? rawQ : 1;
+    const u = uEl ? (uEl.value || "pz") : "pz";
+    if (n) {
+      S.shop.manual = S.shop.manual || [];
+      const existing = S.shop.manual.find(x => x.n.toLowerCase() === n.toLowerCase() && (x.u || "pz") === u);
+      if (existing) {
+        existing.q = (Number(existing.q) || 0) + q;
+      } else {
+        S.shop.manual.push({ n, q, u });
+      }
+      S.shop.have = S.shop.have.filter(x => x.toLowerCase() !== n.toLowerCase());
+      S.shopDraft = null;
+      saveLocal();
+    } else if (nEl) {
+      nEl.focus();
+    }
+  }
+  else if (a === "shopdel") {
+    const [delName, delUnit] = v.split("|");
+    S.shop.manual = (S.shop.manual || []).filter(x => !(x.n === delName && (x.u || "pz") === delUnit));
+    S.shop.done = S.shop.done.filter(x => x !== v);
+    saveLocal();
+  }
   else if (a === "have") {
     if (!S.shop.have.includes(v)) S.shop.have.push(v);
     saveLocal();
@@ -4600,10 +4706,27 @@ document.addEventListener("submit", async e => {
   }
 });
 
-// Risincronizza dal server quando l'app torna attiva o il browser torna online
+document.addEventListener("keydown", e => {
+  if (e.key === "Enter" && (e.target.id === "shop-add-n" || e.target.id === "shop-add-q")) {
+    e.preventDefault();
+    const btn = document.querySelector('[data-a="shopadd"]');
+    if (btn) btn.click();
+  }
+});
+
+// Resetta alla giornata odierna alla chiusura/riapertura e risincronizza dal server
+window.addEventListener("pagehide", () => {
+  resetToToday();
+});
 document.addEventListener("visibilitychange", () => {
-  if (document.visibilityState === "visible" && S.authenticated) {
-    void refreshSharedStateFromServer();
+  if (document.visibilityState === "hidden") {
+    resetToToday();
+  } else if (document.visibilityState === "visible") {
+    resetToToday();
+    if (S.authenticated) {
+      render();
+      void refreshSharedStateFromServer();
+    }
   }
 });
 window.addEventListener("online", () => {
