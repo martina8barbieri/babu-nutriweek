@@ -890,7 +890,69 @@
     .meal-card.m-mer .ic { background: #f8e6db; }
     .meal-card.m-cen .ic { background: #e8eee8; }
     .mobile-day-heading { display: none; }
-    .clear-day { flex: none; padding: 9px 10px; background: transparent; color: var(--design-muted); box-shadow: none; border: 1px solid var(--design-line); font-size: .75rem; }
+    .dh-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+    .clear-day, .replicate-day { flex: none; padding: 9px 11px; background: transparent; color: var(--design-muted); box-shadow: none; border: 1px solid var(--design-line); font-size: .75rem; white-space: nowrap; }
+    .replicate-day { background: var(--design-card); color: var(--design-ink); font-weight: 600; }
+    .replicate-day:hover { background: var(--design-lime); border-color: var(--design-green); }
+    .replicate-panel {
+      margin: 0 0 14px;
+      padding: 14px 16px;
+      border: 1px solid var(--design-green);
+      border-radius: 17px;
+      background: var(--design-card);
+      box-shadow: var(--design-shadow);
+    }
+    .replicate-panel-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+    .replicate-panel-head b { font-size: .95rem; color: var(--design-ink); }
+    .replicate-list {
+      display: grid;
+      gap: 6px;
+      max-height: 280px;
+      overflow-y: auto;
+    }
+    .replicate-opt {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--design-line);
+      border-radius: 12px;
+      background: #f7f8f2;
+      color: var(--design-ink);
+      text-align: left;
+      cursor: pointer;
+    }
+    .replicate-opt:hover {
+      background: var(--design-lime);
+      border-color: var(--design-green);
+    }
+    .replicate-opt-main { display: grid; gap: 2px; min-width: 0; }
+    .replicate-opt-main b { font-size: .85rem; text-transform: capitalize; }
+    .replicate-opt-main small {
+      color: var(--design-muted);
+      font-size: .74rem;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .replicate-opt-badge {
+      flex: none;
+      padding: 4px 8px;
+      border-radius: 999px;
+      background: var(--design-card);
+      border: 1px solid var(--design-line);
+      font-size: .7rem;
+      font-weight: 700;
+      color: var(--design-green);
+    }
     .meal-column .act.ex { background: var(--design-card); }
     .meal-column .act.day-extra {
       margin: 0 0 12px;
@@ -1131,7 +1193,10 @@
       .mobile-day-heading-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
       .mobile-day-heading h2 { margin: 0; color: var(--design-ink); font: 400 1.48rem/1.1 "DM Serif Display", Georgia, serif; }
       .mobile-day-heading p { margin: 3px 0 0; color: var(--design-muted); font-size: .76rem; }
-      .mobile-day-heading .clear-day { padding: 7px 8px; font-size: .66rem; white-space: nowrap; }
+      .mobile-day-heading-actions { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; justify-content: flex-end; }
+      .mobile-day-heading .clear-day,
+      .mobile-day-heading .replicate-day { padding: 7px 8px; font-size: .66rem; white-space: nowrap; }
+      .replicate-panel { order: -0; width: 100%; padding: 12px 13px; border-radius: 15px; }
       .meal-card { order: 0; width: 100%; margin: 0 0 7px !important; padding: 10px 11px !important; border-radius: 15px !important; box-shadow: none !important; }
       .meal-summary { gap: 9px; }
       .meal-shop-toggle { padding: 4px 7px; gap: 5px; font-size: .64rem; border-radius: 8px; }
@@ -1572,6 +1637,7 @@ const S = {
   openMeal: null,
   freqOpen: false,
   extraOpen: false,
+  replicateOpen: false,
   authenticated: false,
   authLoading: true,
   hasSession: false,
@@ -1658,19 +1724,11 @@ function saveLocal(options = {}) {
   try {
     saveLocalView();
     syncActiveWeekToMap();
-    const payload = {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({
       menu: S.menu,
       shop: S.shop,
       weeks: S.weeks
-    };
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
-    if (hasAnyPlanData(payload)) {
-      localStorage.setItem(STORAGE_KEY + "_safety_backup", JSON.stringify({
-        savedAt: new Date().toISOString(),
-        reason: "autosave",
-        data: payload
-      }));
-    }
+    }));
     if (syncRemote) {
       localStateRevision++;
       localChangesPending = true;
@@ -1702,37 +1760,8 @@ function getSharedState() {
   };
 }
 
-function hasAnyPlanData(data) {
-  if (!data) return false;
-  const checkMenu = m => ["m", "p"].some(w => Object.values(m?.[w]?.d || {}).some(day => day && Object.keys(day).length > 0));
-  if (checkMenu(data.menu)) return true;
-  if (Object.values(data.weeks || {}).some(checkMenu)) return true;
-  if ((data.shop?.manual?.length || 0) > 0 || (data.shop?.have?.length || 0) > 0 || (data.shop?.done?.length || 0) > 0) return true;
-  return false;
-}
-
-function createAutoSafetySnapshot(reason = "auto") {
-  try {
-    const current = getSharedState();
-    if (!hasAnyPlanData(current)) return;
-    localStorage.setItem(STORAGE_KEY + "_safety_backup", JSON.stringify({
-      savedAt: new Date().toISOString(),
-      reason,
-      data: current
-    }));
-  } catch (e) {
-    console.warn("Errore creazione copia di sicurezza locale", e);
-  }
-}
-
-function applySharedState(data, options = {}) {
-  const { allowEmptyOverwrite = false } = options;
-  if (!data) return false;
-  if (!allowEmptyOverwrite && !hasAnyPlanData(data) && hasAnyPlanData(getSharedState())) {
-    console.warn("Stato remoto vuoto ignorato per proteggere i dati locali esistenti.");
-    return false;
-  }
-  createAutoSafetySnapshot("before-remote-sync");
+function applySharedState(data) {
+  if (!data) return;
   if (data.shop) { Object.assign(S.shop, data.shop); if (!Array.isArray(S.shop.manual)) S.shop.manual = []; }
   if (data.weeks) S.weeks = data.weeks;
 
@@ -1744,7 +1773,6 @@ function applySharedState(data, options = {}) {
     };
   } else if (data.menu) {
     S.menu = data.menu;
-    S.weeks[wk] = cloneMenu();
   }
   Object.values(S.weeks || {}).forEach(migrateMealIds);
   migrateMealIds(S.menu);
@@ -1754,7 +1782,6 @@ function applySharedState(data, options = {}) {
   } catch (e) {
     console.warn("Errore salvataggio cache locale", e);
   }
-  return true;
 }
 
 function queueSupabaseSave() {
@@ -1848,19 +1875,9 @@ async function initSupabaseSync() {
 
   if (error) throw error;
 
-  if (data?.data && hasAnyPlanData(data.data)) {
+  if (data?.data) {
     applySharedState(data.data);
     S.msg = "Dati condivisi sincronizzati 🌿";
-  } else if (data?.data && !hasAnyPlanData(data.data) && hasAnyPlanData(getSharedState())) {
-    const { error: pushLocalErr } = await supabaseClient
-      .from("app_state")
-      .upsert({
-        id: "shared",
-        data: getSharedState(),
-        updated_at: new Date().toISOString()
-      }, { onConflict: "id" });
-    if (pushLocalErr) throw pushLocalErr;
-    S.msg = "Dati locali ripristinati e sincronizzati 🌿";
   } else {
     const { error: saveError } = await supabaseClient
       .from("app_state")
@@ -1913,14 +1930,17 @@ async function handleAuthChange(event, session) {
       realtimeChannel = null;
     }
     if (event === "SIGNED_OUT") {
-      createAutoSafetySnapshot("before-signout");
       try {
+        localStorage.removeItem(STORAGE_KEY);
         localStorage.removeItem(LOCAL_VIEW_KEY);
       } catch (error) {
-        console.warn("Errore rimozione preferenze vista", error);
+        console.warn("Errore rimozione cache locale", error);
       }
       S.who = "m";
+      S.menu = { m: { d: {} }, p: { d: {} } };
+      S.shop = { from: iso(new Date()), n: 3, have: [], done: [], manual: [] };
       S.weekOffset = 0;
+      S.weeks = {};
     }
     render();
     return;
@@ -3022,6 +3042,7 @@ function mealComposer(meal, op, d, who, pl) {
 function changeWeek(delta) {
   syncActiveWeekToMap();
   S.weekOffset += delta;
+  S.replicateOpen = false;
   const key = activeWeekKey();
   S.menu = S.weeks[key]
     ? {
@@ -3030,6 +3051,88 @@ function changeWeek(delta) {
       }
     : { m: { d: {} }, p: { d: {} } };
   saveLocal({ syncRemote: false });
+}
+
+function pastDaysAvailable(who) {
+  syncActiveWeekToMap();
+  const targetDate = dateOf(S.day);
+  targetDate.setHours(0, 0, 0, 0);
+  const pl = getPlan(who);
+  const results = [];
+
+  for (const [wk, weekData] of Object.entries(S.weeks || {})) {
+    const m = /^(\d{4})-W(\d{2})$/.exec(wk);
+    if (!m) continue;
+    const year = Number(m[1]);
+    const weekNum = Number(m[2]);
+    // Lunedì ISO della settimana wk
+    const jan4 = new Date(year, 0, 4);
+    jan4.setHours(0, 0, 0, 0);
+    const week1Mon = new Date(jan4);
+    week1Mon.setDate(jan4.getDate() - ((jan4.getDay() + 6) % 7));
+    const monday = new Date(week1Mon);
+    monday.setDate(week1Mon.getDate() + (weekNum - 1) * 7);
+
+    const daysObj = weekData?.[who]?.d || {};
+    for (let i = 0; i < 7; i++) {
+      const dayData = daysObj[i];
+      if (!dayData) continue;
+      const dDate = new Date(monday);
+      dDate.setDate(monday.getDate() + i);
+      dDate.setHours(0, 0, 0, 0);
+      if (dDate >= targetDate) continue;
+
+      const summaryParts = [];
+      for (const [mealKey, mealLabel] of MEALS) {
+        const op = dayData[mealKey] && byId(pl.meals[mealKey], dayData[mealKey]);
+        const hasComp = dayData.composition?.[mealKey]?.items?.some(x => Number(x.qty) > 0);
+        if (op || hasComp) {
+          summaryParts.push(`${mealLabel}: ${mealDescription(op || null, mealKey, dayData, pl)}`);
+        }
+      }
+      if (dayData.cfOn) summaryParts.push("CrossFit");
+      if (dayData.cyc) summaryParts.push("Cardio");
+      if (dayData.run) summaryParts.push(`Corsa ${dayData.run} km`);
+      if (!summaryParts.length) continue;
+
+      const diffDays = Math.round((targetDate - dDate) / 86400000);
+      const isSameWeekdayLastWeek = diffDays === 7;
+      results.push({
+        wk,
+        dayIdx: i,
+        date: dDate,
+        diffDays,
+        isSameWeekdayLastWeek,
+        label: `${FULL[i]} ${dDate.toLocaleDateString("it-IT", { day: "numeric", month: "long" })}${dDate.getFullYear() !== targetDate.getFullYear() ? " " + dDate.getFullYear() : ""}`,
+        preview: summaryParts.join(" · ")
+      });
+    }
+  }
+
+  results.sort((a, b) => b.date - a.date);
+  return results;
+}
+
+function replicatePastDay(who, srcWk, srcDayIdx) {
+  syncActiveWeekToMap();
+  const srcData = S.weeks?.[srcWk]?.[who]?.d?.[srcDayIdx];
+  if (!srcData) return;
+
+  const hadPartnerBefore = Object.fromEntries(
+    MEALS.map(([m]) => [m, isMealOwned(otherPerson(who), S.day, m)])
+  );
+
+  const cloned = JSON.parse(JSON.stringify(srcData));
+  delete cloned.mirrored;
+  S.menu[who].d[S.day] = cloned;
+
+  for (const [m] of MEALS) {
+    mirrorMealToPartner(who, S.day, m, hadPartnerBefore[m]);
+  }
+  S.replicateOpen = false;
+  S.openMeal = null;
+  S.pickerOpen = null;
+  saveLocal();
 }
 
 function menuView() {
@@ -3083,7 +3186,10 @@ function menuView() {
         <div class="dm">${dt.toLocaleDateString("it-IT", { month: "long" })}</div>
       </div>
     </div>
-    <button type="button" class="btn clear-day" data-a="clearday">🗑️ Svuota giorno</button>
+    <div class="dh-actions">
+      <button type="button" class="btn replicate-day" data-a="togglereplicate">📋 Replica giorno</button>
+      <button type="button" class="btn clear-day" data-a="clearday">🗑️ Svuota giorno</button>
+    </div>
   </div>`;
   h += `</div>`;
 
@@ -3480,7 +3586,10 @@ function menuView() {
   meal += `<div class="mobile-day-heading">
     <div class="mobile-day-heading-top">
       <h2>${FULL[S.day]} ${dt.getDate()} ${monthName(dt)}</h2>
-      <button type="button" class="btn clear-day" data-a="clearday">🗑️ Svuota giorno</button>
+      <div class="mobile-day-heading-actions">
+        <button type="button" class="btn replicate-day" data-a="togglereplicate">📋 Replica giorno</button>
+        <button type="button" class="btn clear-day" data-a="clearday">🗑️ Svuota giorno</button>
+      </div>
     </div>
     <p>${plannedMeals} di ${MEALS.length} pasti pianificati</p>
   </div>`;
@@ -3660,7 +3769,31 @@ function menuView() {
       : `<button type="button" class="btn danger" data-a="resetweek">🗑️ Svuota settimana (${resetName})</button>`}
   </div>`;
 
-  return `${h}${frequency}<div class="menu-content-grid">
+  let replicatePanel = "";
+  if (S.replicateOpen) {
+    const pastDays = pastDaysAvailable(w);
+    replicatePanel = `<section class="replicate-panel" aria-label="Replica un giorno passato">
+      <div class="replicate-panel-head">
+        <b>Scegli quale giorno passato replicare</b>
+        <button type="button" class="btn" data-a="togglereplicate">Chiudi</button>
+      </div>
+      ${pastDays.length
+        ? `<div class="replicate-list">
+            ${pastDays.map(item => `
+              <button type="button" class="replicate-opt" data-a="replicateday" data-wk="${esc(item.wk)}" data-day="${item.dayIdx}">
+                <span class="replicate-opt-main">
+                  <b>${esc(item.label)}</b>
+                  <small>${esc(item.preview)}</small>
+                </span>
+                ${item.isSameWeekdayLastWeek ? `<span class="replicate-opt-badge">Settimana scorsa</span>` : `<span class="replicate-opt-badge">${item.diffDays}g fa</span>`}
+              </button>
+            `).join("")}
+          </div>`
+        : `<div class="det">Nessun giorno passato con pasti pianificati trovato nello storico.</div>`}
+    </section>`;
+  }
+
+  return `${h}${frequency}${replicatePanel}<div class="menu-content-grid">
     <div class="meal-column">${meal}</div>
     <aside class="training-column">${training}</aside>
   </div>${dayRecap}${resetWeek}</div>`;
@@ -3955,29 +4088,13 @@ function shopView() {
     </div>`;
   }
 
-  // Backup / Condivisione manuale e ripristino di emergenza
-  let safetyInfo = "";
-  try {
-    const rawSafety = localStorage.getItem(STORAGE_KEY + "_safety_backup");
-    if (rawSafety) {
-      const parsedSafety = JSON.parse(rawSafety);
-      if (parsedSafety?.savedAt && hasAnyPlanData(parsedSafety.data)) {
-        const dtStr = new Date(parsedSafety.savedAt).toLocaleString("it-IT", { dateStyle: "short", timeStyle: "short" });
-        safetyInfo = `<button type="button" class="btn" data-a="restoresafety">🛟 Ripristina copia locale (${esc(dtStr)})</button>`;
-      }
-    }
-  } catch (e) {}
-
+  // Backup / Condivisione manuale
   h += `<div class="card shop-side">
-    <h3>Backup locale e ripristino</h3>
-    <div class="det" style="margin-bottom:10px">Salva una copia completa in locale (.json) o ricarica un backup in caso di perdita dati.</div>
+    <h3>Condividi o salva backup</h3>
+    <div class="det" style="margin-bottom:10px">Scarica tutti i dati o carica un backup precedente.</div>
     <div class="shop-backup-actions">
-      <button type="button" class="btn" data-a="export">⬇️ Scarica backup locale (.json)</button>
-      <label class="btn" style="text-align:center;display:block;cursor:pointer;">
-        ⬆️ Ricarica backup da file (.json)
-        <input type="file" accept="application/json,.json" data-a="import" style="display:none" aria-label="Ricarica un backup JSON">
-      </label>
-      ${safetyInfo}
+      <button type="button" class="btn" data-a="export">⬇️ Scarica dati</button>
+      <input type="file" accept="application/json,.json" data-a="import" aria-label="Carica un backup JSON">
     </div>
   </div>`;
 
@@ -4155,11 +4272,13 @@ document.addEventListener("click", async e => {
   if (!S.authenticated) return;
 
   if (a !== "resetweek" && a !== "resetweekconfirm") S.confirmResetWeek = false;
-  if (a === "tab") { S.tab = v; S.openMeal = null; S.pickerOpen = null; }
-  else if (a === "who") { S.who = v; S.openMeal = null; S.pickerOpen = null; saveLocal({ syncRemote: false }); }
+  if (a === "tab") { S.tab = v; S.openMeal = null; S.pickerOpen = null; S.replicateOpen = false; }
+  else if (a === "who") { S.who = v; S.openMeal = null; S.pickerOpen = null; S.replicateOpen = false; saveLocal({ syncRemote: false }); }
   else if (a === "weekprev") { changeWeek(-1); }
   else if (a === "weeknext") { changeWeek(1); }
-  else if (a === "day") { S.day = +v; S.openMeal = null; S.pickerOpen = null; }
+  else if (a === "day") { S.day = +v; S.openMeal = null; S.pickerOpen = null; S.replicateOpen = false; }
+  else if (a === "togglereplicate") { S.replicateOpen = !S.replicateOpen; S.pickerOpen = null; }
+  else if (a === "replicateday") { replicatePastDay(S.who, b.dataset.wk, Number(b.dataset.day)); }
   else if (a === "clearday") {
     const prevDay = S.menu[S.who].d[S.day] || {};
     const hadPartnerBefore = Object.fromEntries(
@@ -4484,43 +4603,13 @@ document.addEventListener("click", async e => {
   }
   else if (a === "export") {
     syncActiveWeekToMap();
-    const payload = {
-      app: "Babu NutriWeek",
-      version: 1,
-      exportedAt: new Date().toISOString(),
-      menu: S.menu,
-      shop: S.shop,
-      weeks: S.weeks
-    };
-    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+    const blob = new Blob([JSON.stringify({ menu: S.menu, shop: S.shop, weeks: S.weeks }, null, 2)], { type: "application/json" });
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
-    link.download = `babu-nutriweek-backup-${iso(new Date())}.json`;
-    document.body.appendChild(link);
+    link.download = `babu-nutriweek-${iso(new Date())}.json`;
     link.click();
-    document.body.removeChild(link);
     URL.revokeObjectURL(url);
-    S.msg = "Backup locale scaricato 🌿";
-    render();
-    return;
-  }
-  else if (a === "restoresafety") {
-    try {
-      const rawSafety = localStorage.getItem(STORAGE_KEY + "_safety_backup");
-      if (!rawSafety) { alert("Nessuna copia di sicurezza locale trovata su questo dispositivo."); return; }
-      const parsed = JSON.parse(rawSafety);
-      if (!parsed?.data || !hasAnyPlanData(parsed.data)) { alert("La copia di sicurezza locale è vuota."); return; }
-      if (!confirm("Vuoi ripristinare l'ultima copia di sicurezza salvata in questo browser?")) return;
-      applySharedState(parsed.data, { allowEmptyOverwrite: true });
-      dirtyProfiles.add("m");
-      dirtyProfiles.add("p");
-      saveLocal();
-      S.msg = "Copia di sicurezza ripristinata e sincronizzata 🌿";
-      render();
-    } catch (err) {
-      alert("Impossibile ripristinare la copia di sicurezza locale.");
-    }
     return;
   }
 
@@ -4750,40 +4839,21 @@ document.addEventListener("change", async e => {
     const reader = new FileReader();
     reader.onload = ev => {
       try {
-        const parsed = JSON.parse(ev.target.result);
-        const imported = parsed?.data && (parsed.data.weeks || parsed.data.menu) ? parsed.data : parsed;
-        if (!imported || (!imported.weeks && !imported.menu && !imported.shop)) {
-          alert("Il file selezionato non contiene dati validi di Babu NutriWeek.");
-          return;
-        }
-        if (!confirm("Vuoi caricare questo backup e sovrascrivere i dati attuali su tutti i dispositivi?")) return;
-        createAutoSafetySnapshot("before-manual-import");
+        const imported = JSON.parse(ev.target.result);
         if (imported.weeks) S.weeks = imported.weeks;
         if (imported.menu) S.menu = imported.menu;
-        if (imported.shop) {
-          Object.assign(S.shop, imported.shop);
-          if (!Array.isArray(S.shop.manual)) S.shop.manual = [];
-        }
-        const wk = activeWeekKey();
-        if (S.weeks[wk]) {
+        if (imported.shop) Object.assign(S.shop, imported.shop);
+        if (S.weeks[activeWeekKey()]) {
           S.menu = {
-            m: JSON.parse(JSON.stringify(S.weeks[wk].m || { d: {} })),
-            p: JSON.parse(JSON.stringify(S.weeks[wk].p || { d: {} }))
+            m: JSON.parse(JSON.stringify(S.weeks[activeWeekKey()].m || { d: {} })),
+            p: JSON.parse(JSON.stringify(S.weeks[activeWeekKey()].p || { d: {} }))
           };
-        } else if (imported.menu) {
-          S.weeks[wk] = cloneMenu();
         }
-        Object.values(S.weeks || {}).forEach(migrateMealIds);
-        migrateMealIds(S.menu);
-        dirtyProfiles.add("m");
-        dirtyProfiles.add("p");
         saveLocal();
-        S.msg = "Backup caricato e sincronizzato correttamente 🌿";
+        S.msg = "Backup caricato correttamente 🌿";
         render();
       } catch (err) {
-        alert("Il file selezionato non è un backup JSON valido.");
-      } finally {
-        el.value = "";
+        alert("Il file selezionato non è un backup valido.");
       }
     };
     reader.readAsText(file);
