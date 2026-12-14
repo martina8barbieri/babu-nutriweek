@@ -1087,6 +1087,31 @@
         grid-column: 1 / -1;
       }
     }
+    /* Box data spesa: evita che il campo data esca dal riquadro verde */
+    .shop-view > .shop-setup { min-width: 0; }
+    .shop-setup .grid > div { min-width: 0; }
+    .shop-setup input[type=date], .shop-setup input[type=number] { display: block; width: 100%; min-width: 0; max-width: 100%; min-height: 46px; -webkit-appearance: none; appearance: none; color-scheme: dark; }
+    .shop-setup input[type=date]::-webkit-date-and-time-value { text-align: left; }
+    .shop-setup input[type=date]::-webkit-datetime-edit { padding: 0; }
+    .shop-setup input[type=date]::-webkit-calendar-picker-indicator { filter: invert(1); cursor: pointer; }
+    /* Backup */
+    .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
+    .backup-card { display: grid; gap: 12px; align-content: start; }
+    .backup-block { display: grid; gap: 8px; padding: 12px; border: 1px solid var(--design-line); border-radius: 14px; background: #f7f8f2; }
+    .backup-title { font-weight: 700; font-size: .9rem; }
+    .backup-block .det { margin-top: 0; }
+    .backup-block .btn { width: 100%; min-height: 42px; padding: 10px 14px; font-weight: 700; }
+    .shop-view .backup-block .btn.ghost { background: transparent; border: 1px solid var(--design-line); }
+    .backup-drop { display: grid; gap: 3px; place-items: center; text-align: center; padding: 20px 12px; border: 2px dashed var(--design-green); border-radius: 14px; background: var(--design-card); color: var(--design-ink); cursor: pointer; }
+    .backup-drop b { font-size: .9rem; }
+    .backup-drop small { color: var(--design-muted); font-size: .72rem; }
+    .backup-drop:hover, .backup-drop.over { background: var(--design-lime); }
+    .backup-input:focus-visible + .backup-drop { outline: 2px solid var(--design-green); outline-offset: 2px; }
+    .backup-preview { display: grid; gap: 2px; padding: 10px 12px; border: 1px solid var(--design-line); border-radius: 12px; background: var(--design-card); }
+    .backup-preview b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .85rem; }
+    .backup-preview small { color: var(--design-muted); font-size: .72rem; }
+    .backup-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .backup-error { color: #a94f45; font-weight: 700; font-size: .8rem; }
     .shop-clear-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-bottom: 12px; }
     .shop-clear-row .det { flex: 1 1 200px; }
     .shop-blank-note { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; }
@@ -4016,6 +4041,84 @@ async function deletePlanPdf(id) {
   render();
 }
 
+function readBackupFile(file) {
+  S.importError = "";
+  S.pendingImport = null;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    try {
+      const data = JSON.parse(ev.target.result);
+      if (!data || typeof data !== "object" || (!data.weeks && !data.menu && !data.shop)) throw new Error("formato");
+      S.pendingImport = {
+        name: file.name,
+        data,
+        exportedAt: data.exportedAt || "",
+        weeks: Object.keys(data.weeks || {}).length,
+        pdfs: Array.isArray(data.planPdfs) ? data.planPdfs.length : 0
+      };
+    } catch (err) {
+      S.importError = "Il file selezionato non è un backup valido.";
+    }
+    render();
+  };
+  reader.onerror = () => { S.importError = "Impossibile leggere il file."; render(); };
+  reader.readAsText(file);
+}
+
+async function applyBackupData(imported) {
+  try {
+    if (imported.weeks && typeof imported.weeks === "object") S.weeks = imported.weeks;
+    if (imported.menu) S.menu = imported.menu;
+    if (imported.shop && typeof imported.shop === "object") {
+      S.shop = Object.assign({ from: iso(new Date()), n: 3, have: [], done: [], manual: [], blank: null }, imported.shop);
+      if (!Array.isArray(S.shop.have)) S.shop.have = [];
+      if (!Array.isArray(S.shop.done)) S.shop.done = [];
+      if (!Array.isArray(S.shop.manual)) S.shop.manual = [];
+      if (!S.shop.blank) S.shop.blank = null;
+    }
+    const wk = activeWeekKey();
+    if (S.weeks[wk]) {
+      S.menu = {
+        m: JSON.parse(JSON.stringify(S.weeks[wk].m || { d: {} })),
+        p: JSON.parse(JSON.stringify(S.weeks[wk].p || { d: {} }))
+      };
+    }
+    Object.values(S.weeks || {}).forEach(migrateMealIds);
+    migrateMealIds(S.menu);
+
+    // PDF dei piani: solo aggiunta di quelli mancanti, mai sovrascrittura o cancellazione
+    let addedPdfs = 0;
+    if (Array.isArray(imported.planPdfs) && imported.planPdfs.length) {
+      const db = await openPdfDb();
+      const existing = await new Promise((resolve, reject) => {
+        const request = db.transaction(PDF_STORE_NAME, "readonly").objectStore(PDF_STORE_NAME).getAllKeys();
+        request.onsuccess = () => resolve(request.result || []);
+        request.onerror = () => reject(request.error);
+      });
+      const have = new Set(existing);
+      for (const r of imported.planPdfs) {
+        if (!r || !r.id || have.has(r.id) || typeof r.data !== "string" || !r.data.includes(",")) continue;
+        const bin = atob(r.data.split(",")[1]);
+        const bytes = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        const record = { id: r.id, name: r.name || "piano.pdf", uploadedAt: r.uploadedAt || new Date().toISOString(), blob: new Blob([bytes], { type: "application/pdf" }) };
+        await new Promise((resolve, reject) => {
+          const request = db.transaction(PDF_STORE_NAME, "readwrite").objectStore(PDF_STORE_NAME).put(record);
+          request.onsuccess = () => resolve();
+          request.onerror = () => reject(request.error);
+        });
+        addedPdfs++;
+      }
+      await loadPlanPdfs();
+    }
+    saveLocal();
+    S.msg = `Backup ripristinato${addedPdfs ? ` (${addedPdfs} PDF aggiunti)` : ""} 🌿`;
+  } catch (err) {
+    console.warn("Errore caricamento backup", err);
+    S.importError = "Ripristino riuscito solo in parte: controlla i dati.";
+  }
+}
+
 function shopView() {
   const { out, days, manualKeys } = shopCalc();
   const s = S.shop;
@@ -4104,14 +4207,36 @@ function shopView() {
   }
 
   // Backup / Condivisione manuale
-  h += `<div class="card shop-side">
+  let lastBackup = "";
+  try { lastBackup = localStorage.getItem("babu_nutriweek_lastbackup") || ""; } catch (e) {}
+  const pi = S.pendingImport;
+  const fmtDate = iso => { const d = new Date(iso); return isNaN(d) ? "" : d.toLocaleString("it-IT", { dateStyle: "medium", timeStyle: "short" }); };
+  h += `<div class="card shop-side backup-card">
     <h3>Backup dei dati</h3>
-    <div class="det" style="margin-bottom:10px">Scarica un file con menù, lista della spesa e PDF dei piani nutrizionali, oppure carica un backup precedente. Il caricamento sostituisce menù e lista; i PDF già presenti non vengono mai cancellati o modificati (quelli mancanti vengono solo aggiunti).</div>
-    <div class="shop-backup-actions">
+    <section class="backup-block">
+      <div class="backup-title">1 · Salva una copia</div>
+      <div class="det">Scarica un file con menù, lista della spesa e PDF dei piani nutrizionali.</div>
       <button type="button" class="btn" data-a="export">⬇️ Scarica backup</button>
-      <label class="det" for="backup-import" style="margin:6px 0 0">⬆️ Carica backup (.json)</label>
-      <input id="backup-import" type="file" accept="application/json,.json" data-a="import" aria-label="Carica un backup JSON">
-    </div>
+      <div class="det">${lastBackup ? `Ultimo backup scaricato da questo dispositivo: ${esc(fmtDate(lastBackup))}` : "Nessun backup scaricato da questo dispositivo."}</div>
+    </section>
+    <section class="backup-block">
+      <div class="backup-title">2 · Ripristina da un backup</div>
+      ${S.importError ? `<div class="backup-error" role="alert">${esc(S.importError)}</div>` : ""}
+      ${pi ? `
+        <div class="backup-preview">
+          <b>${esc(pi.name)}</b>
+          <small>${pi.exportedAt ? `Creato il ${esc(fmtDate(pi.exportedAt))} · ` : ""}${pi.weeks} settiman${pi.weeks === 1 ? "a" : "e"} di menù · ${pi.pdfs} PDF</small>
+        </div>
+        <div class="det">Il ripristino sostituisce menù e lista attuali. I PDF dei piani già presenti non vengono toccati: aggiungo solo quelli che mancano.</div>
+        <div class="backup-actions">
+          <button type="button" class="btn" data-a="importconfirm">✅ Ripristina</button>
+          <button type="button" class="btn ghost" data-a="importcancel">Annulla</button>
+        </div>
+      ` : `
+        <input id="backup-import" class="sr-only backup-input" type="file" accept="application/json,.json" data-a="import">
+        <label class="backup-drop" for="backup-import"><b>⬆️ Scegli il file di backup</b><small>oppure trascinalo qui · file .json</small></label>
+      `}
+    </section>
   </div>`;
 
   return `${h}</div>`;
@@ -4632,6 +4757,15 @@ document.addEventListener("click", async e => {
     S.msg = "Lista ricalcolata dal menù 🌿";
     saveLocal();
   }
+  else if (a === "importconfirm") {
+    const pending = S.pendingImport;
+    S.pendingImport = null;
+    if (pending) await applyBackupData(pending.data);
+  }
+  else if (a === "importcancel") {
+    S.pendingImport = null;
+    S.importError = "";
+  }
   else if (a === "export") {
     try {
       syncActiveWeekToMap();
@@ -4674,6 +4808,7 @@ document.addEventListener("click", async e => {
       link.click();
       link.remove();
       setTimeout(() => URL.revokeObjectURL(url), 10000);
+      try { localStorage.setItem("babu_nutriweek_lastbackup", new Date().toISOString()); } catch (e) {}
       S.msg = `Backup scaricato (${pdfs.length} PDF inclusi) 🌿`;
     } catch (err) {
       console.warn("Errore creazione backup", err);
@@ -4906,72 +5041,7 @@ document.addEventListener("change", async e => {
   else if (a === "import") {
     const file = el.files && el.files[0];
     el.value = "";
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = async ev => {
-      let imported;
-      try {
-        imported = JSON.parse(ev.target.result);
-        if (!imported || typeof imported !== "object" || (!imported.weeks && !imported.menu && !imported.shop)) throw new Error("formato");
-      } catch (err) {
-        alert("Il file selezionato non è un backup valido.");
-        return;
-      }
-      if (!confirm("Caricando il backup, menù e lista della spesa attuali verranno sostituiti. I PDF dei piani nutrizionali già presenti non vengono toccati. Vuoi continuare?")) return;
-      try {
-        if (imported.weeks && typeof imported.weeks === "object") S.weeks = imported.weeks;
-        if (imported.menu) S.menu = imported.menu;
-        if (imported.shop && typeof imported.shop === "object") {
-          S.shop = Object.assign({ from: iso(new Date()), n: 3, have: [], done: [], manual: [], blank: null }, imported.shop);
-          if (!Array.isArray(S.shop.have)) S.shop.have = [];
-          if (!Array.isArray(S.shop.done)) S.shop.done = [];
-          if (!Array.isArray(S.shop.manual)) S.shop.manual = [];
-          if (!S.shop.blank) S.shop.blank = null;
-        }
-        const wk = activeWeekKey();
-        if (S.weeks[wk]) {
-          S.menu = {
-            m: JSON.parse(JSON.stringify(S.weeks[wk].m || { d: {} })),
-            p: JSON.parse(JSON.stringify(S.weeks[wk].p || { d: {} }))
-          };
-        }
-        Object.values(S.weeks || {}).forEach(migrateMealIds);
-        migrateMealIds(S.menu);
-
-        // PDF dei piani: solo aggiunta di quelli mancanti, mai sovrascrittura o cancellazione
-        let addedPdfs = 0;
-        if (Array.isArray(imported.planPdfs) && imported.planPdfs.length) {
-          const db = await openPdfDb();
-          const existing = await new Promise((resolve, reject) => {
-            const request = db.transaction(PDF_STORE_NAME, "readonly").objectStore(PDF_STORE_NAME).getAllKeys();
-            request.onsuccess = () => resolve(request.result || []);
-            request.onerror = () => reject(request.error);
-          });
-          const have = new Set(existing);
-          for (const r of imported.planPdfs) {
-            if (!r || !r.id || have.has(r.id) || typeof r.data !== "string" || !r.data.includes(",")) continue;
-            const bin = atob(r.data.split(",")[1]);
-            const bytes = new Uint8Array(bin.length);
-            for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-            const record = { id: r.id, name: r.name || "piano.pdf", uploadedAt: r.uploadedAt || new Date().toISOString(), blob: new Blob([bytes], { type: "application/pdf" }) };
-            await new Promise((resolve, reject) => {
-              const request = db.transaction(PDF_STORE_NAME, "readwrite").objectStore(PDF_STORE_NAME).put(record);
-              request.onsuccess = () => resolve();
-              request.onerror = () => reject(request.error);
-            });
-            addedPdfs++;
-          }
-          await loadPlanPdfs();
-        }
-        saveLocal();
-        S.msg = `Backup caricato correttamente${addedPdfs ? ` (${addedPdfs} PDF aggiunti)` : ""} 🌿`;
-      } catch (err) {
-        console.warn("Errore caricamento backup", err);
-        S.msg = "Backup caricato solo in parte: controlla i dati.";
-      }
-      render();
-    };
-    reader.readAsText(file);
+    if (file) readBackupFile(file);
     return;
   }
 
@@ -5008,6 +5078,26 @@ document.addEventListener("keydown", e => {
     const btn = document.querySelector('[data-a="shopadd"]');
     if (btn) btn.click();
   }
+});
+
+// Trascina un backup sull'area di caricamento
+document.addEventListener("dragover", e => {
+  const zone = e.target.closest && e.target.closest(".backup-drop");
+  if (!zone) return;
+  e.preventDefault();
+  zone.classList.add("over");
+});
+document.addEventListener("dragleave", e => {
+  const zone = e.target.closest && e.target.closest(".backup-drop");
+  if (zone) zone.classList.remove("over");
+});
+document.addEventListener("drop", e => {
+  const zone = e.target.closest && e.target.closest(".backup-drop");
+  if (!zone) return;
+  e.preventDefault();
+  zone.classList.remove("over");
+  const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+  if (file && S.authenticated) readBackupFile(file);
 });
 
 // Resetta alla giornata odierna alla chiusura/riapertura e risincronizza dal server
