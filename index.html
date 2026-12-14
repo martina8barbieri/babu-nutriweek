@@ -757,8 +757,7 @@
     .meal-summary { display: flex; align-items: center; gap: 10px; cursor: pointer; list-style: none; }
     .meal-copy { display: grid; min-width: 0; flex: 1; line-height: 1.2; }
     .meal-copy small { color: var(--design-muted); font-size: .7rem; font-weight: 700; }
-    .meal-copy b { overflow: hidden; color: var(--design-ink); font-size: .88rem; text-overflow: ellipsis; white-space: nowrap; }
-    .meal-card.m-spu .meal-copy b, .meal-card.m-mer .meal-copy b { overflow: visible; text-overflow: clip; white-space: normal; }
+    .meal-copy b { overflow: visible; color: var(--design-ink); font-size: .88rem; text-overflow: clip; white-space: normal; line-height: 1.32; }
     .meal-copy .meal-guidance { color: var(--design-muted); font-size: .68rem; font-weight: 500; }
     .meal-chevron { flex: none; color: var(--design-muted); transition: transform .18s ease; }
     .meal-card[open] .meal-chevron, .day-extra[open] .extra-summary > span { transform: rotate(180deg); }
