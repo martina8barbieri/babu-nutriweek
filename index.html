@@ -1627,7 +1627,7 @@ const S = {
   weeks: {},
   tab: "menu",
   menu: { m: { d: {} }, p: { d: {} } },
-  shop: { from: iso(new Date()), n: 3, have: [], done: [], manual: [] },
+  shop: { from: iso(new Date()), n: 3, have: [], done: [], manual: [], doneDates: {}, haveDates: {}, tripDate: iso(new Date()) },
   planPdfs: [],
   msg: "Salvataggio automatico attivo su questo dispositivo 🌿",
   draft: null,
@@ -1693,6 +1693,55 @@ function syncActiveWeekToMap() {
 }
 
 // Caricamento iniziale da localStorage
+function syncShopState(shop) {
+  if (!shop) return;
+  if (!Array.isArray(shop.manual)) shop.manual = [];
+  if (!Array.isArray(shop.have)) shop.have = [];
+  if (!Array.isArray(shop.done)) shop.done = [];
+  if (!shop.doneDates || typeof shop.doneDates !== "object") shop.doneDates = {};
+  if (!shop.haveDates || typeof shop.haveDates !== "object") shop.haveDates = {};
+  const today = iso(new Date());
+
+  // Migra eventuali vecchie spunte senza data al giorno corrente (così da domani si azzerano)
+  for (const k of shop.done) {
+    if (!shop.doneDates[k]) shop.doneDates[k] = today;
+  }
+  for (const h of shop.have) {
+    if (!shop.haveDates[h]) shop.haveDates[h] = today;
+  }
+
+  // Azzeramento automatico: se la spunta o "Ce l'ho" risale a un giorno precedente a oggi (o a una data spesa precedente), si resetta
+  const activeDone = shop.done.filter(k => shop.doneDates[k] === today);
+  const activeHave = shop.have.filter(h => shop.haveDates[h] === today);
+  let changed = activeDone.length !== shop.done.length || activeHave.length !== shop.have.length;
+
+  shop.done = activeDone;
+  shop.have = activeHave;
+
+  for (const k of Object.keys(shop.doneDates)) {
+    if (!activeDone.includes(k)) { delete shop.doneDates[k]; changed = true; }
+  }
+  for (const h of Object.keys(shop.haveDates)) {
+    if (!activeHave.includes(h)) { delete shop.haveDates[h]; changed = true; }
+  }
+
+  // Se l'utente cambia la data "Vado il giorno" a un nuovo giorno successivo rispetto all'ultima spesa, azzera anche eventuali spunte/have della sessione precedente
+  if (shop.tripDate && shop.from && shop.from !== shop.tripDate) {
+    if (shop.done.length || shop.have.length) {
+      shop.done = [];
+      shop.have = [];
+      shop.doneDates = {};
+      shop.haveDates = {};
+      changed = true;
+    }
+    shop.tripDate = shop.from;
+  } else if (!shop.tripDate && shop.from) {
+    shop.tripDate = shop.from;
+  }
+
+  return changed;
+}
+
 function loadLocal() {
   loadLocalView();
   try {
@@ -1700,7 +1749,7 @@ function loadLocal() {
     if (!raw) return;
     const data = JSON.parse(raw);
     if (data.weeks) S.weeks = data.weeks;
-    if (data.shop) { Object.assign(S.shop, data.shop); if (!Array.isArray(S.shop.manual)) S.shop.manual = []; }
+    if (data.shop) { Object.assign(S.shop, data.shop); if (syncShopState(S.shop)) saveLocal({ syncRemote: false }); }
     const wk = activeWeekKey();
     if (S.weeks[wk]) {
       S.menu = {
@@ -1761,7 +1810,7 @@ function getSharedState() {
 
 function applySharedState(data) {
   if (!data) return;
-  if (data.shop) { Object.assign(S.shop, data.shop); if (!Array.isArray(S.shop.manual)) S.shop.manual = []; }
+  if (data.shop) { Object.assign(S.shop, data.shop); if (syncShopState(S.shop)) saveLocal({ syncRemote: false }); }
   if (data.weeks) S.weeks = data.weeks;
 
   const wk = activeWeekKey();
@@ -3805,6 +3854,7 @@ function menuForDate(w, date) {
 }
 
 function shopCalc() {
+  syncShopState(S.shop);
   const t = new Date();
   t.setHours(0, 0, 0, 0);
   const f = new Date(S.shop.from + "T00:00");
@@ -4022,7 +4072,10 @@ function shopView() {
         <input type="number" min="1" max="14" data-a="sn" value="${s.n}">
       </div>
     </div>
-    <div class="det">Giorni conteggiati: <b>${days}</b>. I giorni già passati non contano. Lista comune a entrambi i piani.</div>
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:8px">
+      <div class="det" style="margin:0">Giorni conteggiati: <b>${days}</b>. Gli alimenti spuntati o segnati "Ce l’ho" si azzerano automaticamente dal giorno successivo alla spesa.</div>
+      ${(s.done.length || s.have.length) ? `<button type="button" class="btn" data-a="shopcomplete" style="font-weight:700;white-space:nowrap">✓ Ho finito la spesa (azzera spunte)</button>` : ""}
+    </div>
   </div>`;
 
   const keys = Object.keys(out).sort();
@@ -4572,24 +4625,45 @@ document.addEventListener("click", async e => {
         S.shop.manual.push({ n, q, u });
       }
       S.shop.have = S.shop.have.filter(x => x.toLowerCase() !== n.toLowerCase());
+      if (S.shop.haveDates) {
+        for (const k of Object.keys(S.shop.haveDates)) {
+          if (k.toLowerCase() === n.toLowerCase()) delete S.shop.haveDates[k];
+        }
+      }
       S.shopDraft = null;
       saveLocal();
     } else if (nEl) {
       nEl.focus();
     }
   }
+  else if (a === "shopcomplete") {
+    // Rimuove eventuali articoli manuali già acquistati (spuntati) e azzera tutte le spunte e "Già in casa"
+    const boughtManualKeys = new Set(S.shop.done);
+    S.shop.manual = (S.shop.manual || []).filter(x => !boughtManualKeys.has(x.n + "|" + (x.u || "pz")));
+    S.shop.done = [];
+    S.shop.have = [];
+    S.shop.doneDates = {};
+    S.shop.haveDates = {};
+    S.shop.tripDate = S.shop.from || iso(new Date());
+    S.msg = "Spesa completata: spunte e prodotti in casa azzerati per la prossima spesa 🌿";
+    saveLocal();
+  }
   else if (a === "shopdel") {
     const [delName, delUnit] = v.split("|");
     S.shop.manual = (S.shop.manual || []).filter(x => !(x.n === delName && (x.u || "pz") === delUnit));
     S.shop.done = S.shop.done.filter(x => x !== v);
+    if (S.shop.doneDates) delete S.shop.doneDates[v];
     saveLocal();
   }
   else if (a === "have") {
     if (!S.shop.have.includes(v)) S.shop.have.push(v);
+    S.shop.haveDates = S.shop.haveDates || {};
+    S.shop.haveDates[v] = iso(new Date());
     saveLocal();
   }
   else if (a === "unhave") {
     S.shop.have = S.shop.have.filter(x => x !== v);
+    if (S.shop.haveDates) delete S.shop.haveDates[v];
     saveLocal();
   }
   else if (a === "pdfopen") {
@@ -4812,6 +4886,7 @@ document.addEventListener("change", async e => {
   }
   else if (a === "sfrom") {
     S.shop.from = el.value;
+    syncShopState(S.shop);
     saveLocal();
   }
   else if (a === "sn") {
@@ -4819,10 +4894,13 @@ document.addEventListener("change", async e => {
     saveLocal();
   }
   else if (a === "done") {
+    S.shop.doneDates = S.shop.doneDates || {};
     if (el.checked) {
       if (!S.shop.done.includes(v)) S.shop.done.push(v);
+      S.shop.doneDates[v] = iso(new Date());
     } else {
       S.shop.done = S.shop.done.filter(x => x !== v);
+      delete S.shop.doneDates[v];
     }
     saveLocal();
   }
@@ -4841,7 +4919,7 @@ document.addEventListener("change", async e => {
         const imported = JSON.parse(ev.target.result);
         if (imported.weeks) S.weeks = imported.weeks;
         if (imported.menu) S.menu = imported.menu;
-        if (imported.shop) Object.assign(S.shop, imported.shop);
+        if (imported.shop) { Object.assign(S.shop, imported.shop); syncShopState(S.shop); }
         if (S.weeks[activeWeekKey()]) {
           S.menu = {
             m: JSON.parse(JSON.stringify(S.weeks[activeWeekKey()].m || { d: {} })),
