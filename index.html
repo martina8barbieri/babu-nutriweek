@@ -2263,6 +2263,12 @@ function normalizeCerealItem(item) {
   if (item.food === "crackers" && item.unit !== "porz.") { item.qty = Number((q / CRACKER_PORTION_G).toFixed(2)); item.unit = "porz."; }
   else if (item.food === "biscotti" && item.unit !== "pz") { item.qty = Number((q / BISCUIT_PIECE_G).toFixed(1)); item.unit = "pz"; }
   else if (item.food === "wasa" && item.unit !== "pz") item.unit = "pz";
+  // pezzi e porzioni sono sempre numeri interi (0, 1, 2...)
+  const meta = FREE_CEREAL_EQUIVALENTS[item.food];
+  if (meta && meta.unit !== "g") {
+    const n = Number(item.qty) || 0;
+    if (!Number.isInteger(n)) item.qty = n > 0 ? Math.max(1, Math.round(n)) : 0;
+  }
   return item;
 }
 const fmtCount = v => String(Number((Number(v) || 0).toFixed(2))).replace(".", ",");
@@ -4932,6 +4938,7 @@ document.addEventListener("change", async e => {
         const target = freeTargetForGroup("cereali", meal, S.who, pl);
         item.qty = Number((target * meta.factor).toFixed(1));
         item.unit = meta.unit;
+        normalizeCerealItem(item);
       } else if (group === "secondo") {
         const meta = FREE_SECOND_EQUIVALENTS[el.value];
         if (isSecondDairyFood(el.value)) {
